@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài 16: Mạch điện điều khiển sử dụng mô đun cảm biến - Công nghệ 8</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      overflow: hidden;
+      background: #e2eaf2;
+      color: #0f172a;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    /* Cảnh báo đỏ toàn màn hình khi mắc sai mạch */
+    #error-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      color: #ffffff;
+      animation: redFlash 0.55s ease-in-out infinite alternate;
+    }
+    #error-screen.show {
+      display: flex;
+    }
+    @keyframes redFlash {
+      from { background: rgba(185, 28, 28, 0.94); }
+      to { background: rgba(239, 68, 68, 0.98); }
+    }
+    .err-badge { font-size: 64px; margin-bottom: 10px; }
+    .err-heading {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .err-message {
+      max-width: 680px;
+      background: rgba(127, 29, 29, 0.78);
+      border: 2px solid #fecaca;
+      border-radius: 14px;
+      padding: 18px 24px;
+      font-size: 17px;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+    .err-btn {
+      background: #ffffff;
+      color: #b91c1c;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 11px;
+      font-size: 16.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    .err-btn:hover { background: #fee2e2; }
+
+    /* Thẻ tiêu đề góc trên bên trái có nút thu gọn */
+    .header-box {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      width: 455px;
+      max-width: calc(100vw - 560px);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      border: 1px solid #cbd5e1;
+      transition: all 0.2s ease;
+    }
+    .header-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .header-kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0284c7;
+      letter-spacing: 0.4px;
+    }
+    .btn-collapse {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .btn-collapse:hover { background: #e2e8f0; }
+    .header-main-title {
+      font-size: 16.5px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .header-desc {
+      margin-top: 5px;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.4;
+    }
+    .header-box.minimized .header-desc,
+    .header-box.minimized .header-main-title { display: none; }
+    .header-box.minimized .header-sub-row { margin-bottom: 0; }
+    .header-box.minimized::after {
+      content: "BÀI 16: MẠCH ĐIỆN ĐIỀU KHIỂN SỬ DỤNG MÔ ĐUN CẢM BIẾN";
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      display: block;
+    }
+
+    /* Nút Toàn màn hình */
+    .fullscreen-float {
+      position: fixed;
+      top: 14px;
+      right: 400px;
+      z-index: 20;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+    }
+    .fullscreen-float:hover { background: #f1f5f9; }
+
+    /* Thanh chú thích & Trạng thái phía dưới bên trái */
+    .legend-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 9px 15px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .line-red { width: 16px; height: 3.5px; background: #dc2626; border-radius: 2px; }
+    .line-blk { width: 16px; height: 3.5px; background: #0f172a; border-radius: 2px; }
+    .dot-cur { width: 10px; height: 10px; background: #facc15; border: 1.5px solid #ca8a04; border-radius: 50%; }
+    .mode-pill {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 4px 11px;
+      border-radius: 8px;
+      font-weight: 800;
+    }
+
+    /* Bảng điều khiển bên phải */
+    .sidebar {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      bottom: 14px;
+      width: 374px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .step-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .step-num {
+      background: #0284c7;
+      color: #ffffff;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+
+    .circuit-cards { display: flex; flex-direction: column; gap: 6px; }
+    .circuit-card {
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 9px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .circuit-card:hover { border-color: #7dd3fc; background: #f0f9ff; }
+    .circuit-card.active {
+      border-color: #0284c7;
+      background: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+    .circuit-card .c-name { font-size: 13px; font-weight: 700; display: block; }
+    .circuit-card .c-sub { font-size: 11.5px; opacity: 0.88; display: block; margin-top: 2px; }
+
+    .box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 11px;
+    }
+    .hint-box {
+      font-size: 11.5px;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 7px 9px;
+      border-radius: 8px;
+      line-height: 1.38;
+      margin-bottom: 7px;
+    }
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .act-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .act-btn:hover { background: #f1f5f9; }
+    .act-btn.red-soft { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+    .act-btn.green-soft { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+    .act-btn.run-main {
+      width: 100%;
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff;
+      font-size: 12.5px;
+      padding: 9px;
+    }
+    .act-btn.run-main:hover { background: #0369a1; }
+
+    .wires-scroll {
+      margin-top: 7px;
+      max-height: 76px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .wire-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    .wire-del {
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .sw-toggle-btn {
+      width: 100%;
+      border: none;
+      border-radius: 9px;
+      padding: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .sw-toggle-btn.off { background: #dc2626; }
+    .sw-toggle-btn.on { background: #16a34a; }
+
+    .slider-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .val-tag {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #0284c7;
+      cursor: pointer;
+    }
+    .trigger-hint-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 11.5px;
+      color: #b45309;
+      font-weight: 700;
+    }
+    .btn-quick-test {
+      background: #f59e0b;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-quick-test:hover { background: #d97706; }
+
+    .view-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .view-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+    .view-btn.dark-full {
+      grid-column: span 2;
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    /* Nhãn nổi trên đầu nối 3D */
+    .pin-chip {
+      position: absolute;
+      transform: translate(-50%, -120%);
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #7dd3fc;
+      white-space: nowrap;
+    }
+    .pin-chip.picked {
+      background: #facc15;
+      color: #0f172a;
+      border-color: #ffffff;
+    }
+
+    /* Modal sơ đồ khối Hình 16.3 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 630px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.3);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .modal-head h2 { font-size: 17px; }
+    .modal-x {
+      border: none;
+      background: #f1f5f9;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .scheme-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .scheme-top { display: flex; align-items: center; gap: 18px; }
+    .s-node {
+      padding: 12px 18px;
+      border-radius: 10px;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .s-sensor { background: #0284c7; }
+    .s-ctrl { background: #ea580c; }
+    .s-pwr { background: #92400e; width: 250px; text-align: center; }
+    .scheme-note {
+      background: #eff6ff;
+      border-left: 4px solid #0284c7;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+
+  <!-- Màn hình đỏ cảnh báo lỗi toàn màn hình -->
+  <div id="error-screen">
+    <div class="err-badge">🚨⚠️🚨</div>
+    <div class="err-heading">CẢNH BÁO: MẮC SAI MẠCH ĐIỆN!</div>
+    <div class="err-message" id="error-detail">
+      Phát hiện đấu nối sai cực, nối nhầm chân tiếp điểm hoặc chưa đủ dây theo sơ đồ SGK Bài 16.
+    </div>
+    <button class="err-btn" onclick="closeErrorScreen()">🔧 QUAY LẠI SỬA MẠCH</button>
+  </div>
+
+  <!-- Thẻ tiêu đề góc trên bên trái -->
+  <div class="header-box" id="header-box">
+    <div class="header-sub-row">
+      <span class="header-kicker">● CÔNG NGHỆ 8 • KẾT NỐI TRI THỨC</span>
+      <button class="btn-collapse" id="collapse-btn" onclick="toggleHeaderBox()">▲ Thu gọn</button>
+    </div>
+    <div class="header-main-title">BÀI 16: MẠCH ĐIỆN ĐIỀU KHIỂN SỬ DỤNG MÔ ĐUN CẢM BIẾN</div>
+    <div class="header-desc">
+      Kéo chuột trái xoay 360° • Cuộn thu phóng • Bấm 2 chân cắm để nối dây • Bấm công tắc 3D để đóng/ngắt nguồn 12V.
+    </div>
+  </div>
+
+  <!-- Nút toàn màn hình -->
+  <button class="fullscreen-float" id="fs-btn" onclick="toggleFullscreen()">⛶ Toàn màn hình</button>
+
+  <!-- Thanh chú thích dưới góc trái -->
+  <div class="legend-bar">
+    <div class="legend-item"><span class="line-red"></span> Dây đỏ: Dương / Điều khiển</div>
+    <div class="legend-item"><span class="line-blk"></span> Dây đen: Âm / GND</div>
+    <div class="legend-item"><span class="dot-cur"></span> Hạt sáng: Dòng điện</div>
+    <span class="mode-pill" id="status-pill">Chờ kiểm tra</span>
+  </div>
+
+  <!-- Bảng điều khiển bên phải -->
+  <aside class="sidebar">
+    <div>
+      <div class="step-label"><span class="step-num">1</span> Chọn mạch thực hành (SGK)</div>
+      <div class="circuit-cards">
+        <button class="circuit-card active" id="card-1" onclick="selectCircuit(1)">
+          <span class="c-name">Mạch 1: Cảm biến ánh sáng XH-M131 (H.16.6)</span>
+          <span class="c-sub">Mô đun xanh dương • Rơ-le • Đèn LED 12V</span>
+        </button>
+        <button class="circuit-card" id="card-2" onclick="selectCircuit(2)">
+          <span class="c-name">Mạch 2: Cảm biến nhiệt độ XH-W1209 (H.16.9)</span>
+          <span class="c-sub">Mô đun xanh lá • LED 7 đoạn • Quạt điện 12V</span>
+        </button>
+        <button class="circuit-card" id="card-3" onclick="selectCircuit(3)">
+          <span class="c-name">Mạch 3: Cảm biến độ ẩm FC-50 (H.16.11)</span>
+          <span class="c-sub">Mô đun xanh dương • Chậu cây • Máy bơm 12V</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="step-label"><span class="step-num">2</span> Tháo / Lắp dây thực hành</div>
+      <div class="hint-box" id="wire-hint">
+        Bấm chân cắm thứ 1 (sáng vàng) rồi bấm chân cắm thứ 2 để nối dây. Bấm vào dây hoặc nút [Tháo] để gỡ.
+      </div>
+      <div class="btn-row-2">
+        <button class="act-btn red-soft" onclick="removeAllCircuitWires()">✂️ Tháo hết dây</button>
+        <button class="act-btn green-soft" onclick="loadStandardCircuit()">✅ Nối mẫu chuẩn SGK</button>
+      </div>
+      <button class="act-btn run-main" onclick="runCheckAndSimulate()">▶ KIỂM TRA & CHẠY THỬ</button>
+      <div class="wires-scroll" id="wire-list"></div>
+    </div>
+
+    <div class="box">
+      <div class="step-label"><span class="step-num">3</span> Công tắc nguồn & Môi trường</div>
+      <button class="sw-toggle-btn off" id="sw-btn" onclick="toggleSwitch()">⚡ CÔNG TẮC 12V: ĐANG NGẮT</button>
+
+      <div class="slider-line">
+        <span id="env-label">Độ sáng môi trường:</span>
+        <span class="val-tag" id="env-badge">80% (Trời sáng)</span>
+      </div>
+      <input type="range" id="env-slider" min="0" max="100" value="80" oninput="onEnvSlider(this.value)" />
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b; margin-top:2px;">
+        <span id="min-txt">🌑 Tối (0%)</span>
+        <span id="max-txt">☀️ Sáng (100%)</span>
+      </div>
+      <div class="trigger-hint-row">
+        <span id="rule-text">Ngưỡng bật đèn: Sáng &lt; 40%</span>
+        <button class="btn-quick-test" onclick="forceTriggerCondition()">⚡ Thử kích hoạt</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="step-label"><span class="step-num">4</span> Góc nhìn & Sơ đồ khối</div>
+      <div class="view-grid">
+        <button class="view-btn active" id="lbl-btn" onclick="togglePinLabels()">🏷️ Nhãn cổng: BẬT</button>
+        <button class="view-btn" onclick="setCameraPreset('top')">⬇️ Nhìn từ trên xuống</button>
+        <button class="view-btn" onclick="setCameraPreset('3d')">🎥 Góc nhìn 3D tổng thể</button>
+        <button class="view-btn" onclick="setCameraPreset('module')">🔍 Soi cận mô đun</button>
+        <button class="view-btn dark-full" onclick="openSchemeModal(true)">📊 Xem sơ đồ khối Hình 16.3</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal sơ đồ khối Hình 16.3 -->
+  <div class="modal-backdrop" id="scheme-modal" onclick="if(event.target===this) openSchemeModal(false)">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Hình 16.3. Sơ đồ khối mạch điện điều khiển sử dụng mô đun cảm biến</h2>
+        <button class="modal-x" onclick="openSchemeModal(false)">✕</button>
+      </div>
+      <div class="scheme-box">
+        <div class="scheme-top">
+          <div class="s-node s-sensor">Mô đun cảm biến</div>
+          <div style="font-size:22px; font-weight:900; color:#0284c7;">┄┄▶</div>
+          <div class="s-node s-ctrl">Đối tượng điều khiển</div>
+        </div>
+        <div style="display:flex; gap:105px; color:#dc2626; font-weight:900; font-size:19px;">
+          <span>▲</span>
+          <span>▲</span>
+        </div>
+        <div class="s-node s-pwr">Nguồn điện (12V DC)</div>
+      </div>
+      <div class="scheme-note">
+        <b>Nguyên lý hoạt động (SGK Công nghệ 8):</b> Khi có nguồn điện 12V cấp cho mạch, cảm biến trên mô đun thu nhận tín hiệu từ môi trường (ánh sáng, nhiệt độ, độ ẩm) và chuyển thành tín hiệu điều khiển rơ-le đóng hoặc cắt nguồn cấp cho đối tượng điều khiển (Đèn LED 12V, Quạt 12V, Máy bơm 12V).
+      </div>
+    </div>
+  </div>
+
+  <!-- Nạp Three.js r128 và OrbitControls từ CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    // =========================================================
+    // 1. ÂM THANH CẢNH BÁO LỖI & XÁC NHẬN (WEB AUDIO API)
+    // =========================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playErrorAlarmSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 740 : 560, now + i * 0.22);
+        gain.gain.setValueAtTime(0.18, now + i * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.22);
+        osc.stop(now + i * 0.22 + 0.21);
+      }
+    }
+
+    function playSuccessChimeSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.12, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.23);
+      });
+    }
+
+    // =========================================================
+    // 2. KHỞI TẠO CẢNH 3D, CAMERA & ÁNH SÁNG
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe2eaf2);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(-0.8, 12.0, 14.0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.target.set(-1.0, 0.4, 0.3);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(8, 16, 10);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // =========================================================
+    // 3. TEXTURE MÔ ĐUN GIỐNG THỰC TẾ THEO SGK CÔNG NGHỆ 8
+    // =========================================================
+    function buildTexture(w, h, fn) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      fn(c.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // Mô đun ánh sáng XH-M131
+    const texXH_M131 = buildTexture(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#1554b8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(150, 78, 165, 195);
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 4;
+      ctx.strokeRect(150, 78, 165, 195);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 23px Arial';
+      ctx.fillText('SONGLE', 176, 128);
+      ctx.font = 'bold 17px Consolas';
+      ctx.fillText('12VDC-SL-C', 166, 162);
+      ctx.fillStyle = '#2563eb'; ctx.fillRect(342, 92, 82, 82);
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(383, 133, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(368, 133); ctx.lineTo(398, 133); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px Arial';
+      ctx.fillText('XH-M131', 175, 52);
+      ctx.font = 'bold 20px Consolas';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('(1)', 68, 115); ctx.fillText('(2)', 68, 180); ctx.fillText('(3)', 68, 245);
+      ctx.fillText('GND', 425, 290); ctx.fillText('VCC', 425, 375);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 22px Arial';
+      ctx.fillText('CdS LIGHT MODULE', 142, 465);
+    });
+
+    // Mô đun nhiệt độ XH-W1209 có canvas cập nhật nhiệt độ thời gian thực
+    const w1209Canvas = document.createElement('canvas');
+    w1209Canvas.width = 512; w1209Canvas.height = 512;
+    const w1209Ctx = w1209Canvas.getContext('2d');
+    const texXH_W1209 = new THREE.CanvasTexture(w1209Canvas);
+
+    function drawXH_W1209(tempNumber, isPowered) {
+      const ctx = w1209Ctx, w = 512, h = 512;
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#86efac'; ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      // Màn hình LED 7 đoạn đỏ 3 số
+      ctx.fillStyle = '#090d16'; ctx.fillRect(145, 42, 225, 102);
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 5; ctx.strokeRect(145, 42, 225, 102);
+      if (isPowered) {
+        ctx.fillStyle = '#ef4444';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 16;
+        ctx.font = 'bold 72px Consolas';
+        ctx.fillText(tempNumber.toFixed(1), 166, 118);
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 72px Consolas';
+        ctx.fillText('88.8', 166, 118);
+      }
+      // 3 nút SET, +, -
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 17px Arial';
+      ctx.fillText('SET', 165, 174); ctx.fillText('+', 254, 174); ctx.fillText('-', 334, 174);
+      [[178, 200], [258, 200], [336, 200]].forEach(([x, y]) => {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(x - 17, y - 17, 34, 34);
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+      });
+      // Rơ-le đen bên trái
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(38, 192, 104, 128);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 16px Consolas';
+      ctx.fillText('RELAY 12V', 44, 258);
+      // Cầu đấu 4 chân dưới cùng: K0, K1, +12V, GND
+      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 21px Consolas';
+      ctx.fillText('K0', 112, 392); ctx.fillText('K1', 196, 392);
+      ctx.fillText('+12V', 274, 392); ctx.fillText('GND', 362, 392);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 21px Arial';
+      ctx.fillText('XH-W1209 TEMP MODULE', 118, 474);
+      texXH_W1209.needsUpdate = true;
+    }
+    drawXH_W1209(28.0, false);
+
+    // Mô đun độ ẩm FC-50
+    const texFC50 = buildTexture(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#0284c7'; ctx.fillRect(150, 78, 165, 195);
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 4; ctx.strokeRect(150, 78, 165, 195);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Arial';
+      ctx.fillText('FC-50', 192, 52); ctx.fillText('RELAY', 190, 152);
+      ctx.fillStyle = '#2563eb'; ctx.fillRect(342, 92, 82, 82);
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(383, 133, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 20px Consolas';
+      ctx.fillText('(1)', 68, 115); ctx.fillText('(2)', 68, 180); ctx.fillText('(3)', 68, 245);
+      ctx.fillText('VCC', 425, 290); ctx.fillText('GND', 425, 375);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 21px Arial';
+      ctx.fillText('FC-50 MOISTURE MODULE', 115, 465);
+    });
+
+    // =========================================================
+    // 4. BÀN THỰC HÀNH & ĐẦU NỐI TƯƠNG TÁC
+    // =========================================================
+    const deskTop = new THREE.Mesh(
+      new THREE.BoxGeometry(19.5, 0.5, 12.2),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 })
+    );
+    deskTop.position.set(-1.1, -0.25, 0.2);
+    deskTop.receiveShadow = true;
+    scene.add(deskTop);
+
+    const padMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(16.2, 0.04, 9.8),
+      new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.75 })
+    );
+    padMesh.position.set(-1.1, 0.02, 0.2);
+    padMesh.receiveShadow = true;
+    scene.add(padMesh);
+
+    const pins = {};
+    const pinMeshes = [];
+
+    function registerPin(id, label, circuit, x, y, z, color) {
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.16, 0.28, 16),
+        new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.25, emissive: 0x000000 })
+      );
+      m.position.set(x, y, z);
+      m.userData = { pinId: id };
+      scene.add(m);
+      pinMeshes.push(m);
+      pins[id] = { id, label, circuit, pos: new THREE.Vector3(x, y, z), mesh: m };
+    }
+
+    // Bình ắc quy 12V: cọc âm (-) bên trái, cọc dương (+) bên phải đúng hình SGK
+    const batGroup = new THREE.Group();
+    batGroup.position.set(-6.9, 0.04, 2.5);
+    scene.add(batGroup);
+
+    const batBody = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 1.9, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 })
+    );
+    batBody.position.y = 0.95; batBody.castShadow = true; batGroup.add(batBody);
+
+    const batLid = new THREE.Mesh(
+      new THREE.BoxGeometry(2.86, 0.24, 1.86),
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35 })
+    );
+    batLid.position.y = 1.95; batGroup.add(batLid);
+
+    const batFrontTex = buildTexture(256, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('ẮC QUY 12V', w / 2, 76);
+    });
+    const batSign = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.9), new THREE.MeshBasicMaterial({ map: batFrontTex }));
+    batSign.position.set(0, 0.95, 0.91); batGroup.add(batSign);
+
+    registerPin('bat_neg', 'Cực âm (-)', 0, -7.7, 2.18, 2.5, 0x0f172a);
+    registerPin('bat_pos', 'Cực dương (+)', 0, -6.1, 2.18, 2.5, 0xdc2626);
+
+    // Công tắc bập bênh đỏ-đen
+    const swGroup = new THREE.Group();
+    swGroup.position.set(-6.9, 0.04, -1.5);
+    scene.add(swGroup);
+
+    const swHousing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.3), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    swHousing.position.y = 0.225; swHousing.castShadow = true; swGroup.add(swHousing);
+
+    const swRocker = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.35, 0.75), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+    swRocker.position.set(0, 0.55, 0); swRocker.userData = { isSwitch: true }; swGroup.add(swRocker);
+    swHousing.userData = { isSwitch: true };
+
+    registerPin('sw_in', 'Công tắc (Vào)', 0, -6.9, 0.35, -0.75, 0xfbbf24);
+    registerPin('sw_out', 'Công tắc (Ra)', 0, -6.9, 0.35, -2.25, 0xfbbf24);
+
+    // =========================================================
+    // 5. MẠCH 1: XH-M131 + ĐÈN LED 12V TRÒN NHIỀU MẮT LED (H.16.6)
+    // =========================================================
+    const g1 = new THREE.Group(); scene.add(g1);
+    const board1 = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 2.6), new THREE.MeshStandardMaterial({ map: texXH_M131 }));
+    board1.position.set(-1.6, 0.11, -0.5); board1.castShadow = true; g1.add(board1);
+
+    const ldrDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 20), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+    ldrDisc.rotation.x = Math.PI / 2; ldrDisc.position.set(-0.4, 0.35, 1.45); g1.add(ldrDisc);
+    g1.add(new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.1, 0.18, 0.65), new THREE.Vector3(-0.75, 0.2, 1.1), new THREE.Vector3(-0.4, 0.35, 1.4)
+      ]), 16, 0.04, 8, false),
+      new THREE.MeshStandardMaterial({ color: 0x334155 })
+    ));
+
+    // Đèn LED 12V tròn nhiều mắt LED + Vòng hào quang sáng rực
+    const lamp1 = new THREE.Group(); lamp1.position.set(3.4, 0.04, -0.5); g1.add(lamp1);
+    const lampCase = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.15, 0.45, 28), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.3, roughness: 0.4 }));
+    lampCase.position.y = 0.225; lampCase.castShadow = true; lamp1.add(lampCase);
+
+    const lampFaceMat = new THREE.MeshStandardMaterial({
+      color: 0xfef9c3,
+      emissive: 0xfacc15,
+      emissiveIntensity: 0
+    });
+    const lampFace = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.12, 28), lampFaceMat);
+    lampFace.position.y = 0.46; lamp1.add(lampFace);
+
+    const lampHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(1.35, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.38 })
+    );
+    lampHalo.position.y = 0.7;
+    lampHalo.visible = false;
+    lamp1.add(lampHalo);
+
+    const ledBeads = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      const r = i % 2 === 0 ? 0.62 : 0.32;
+      const bead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0 })
+      );
+      bead.position.set(Math.cos(a) * r, 0.53, Math.sin(a) * r);
+      lamp1.add(bead);
+      ledBeads.push(bead);
+    }
+    const lampLight = new THREE.PointLight(0xfef08a, 0, 15);
+    lampLight.position.set(0, 1.5, 0); lamp1.add(lampLight);
+
+    registerPin('m1_1_no', 'M1: (1) Thường mở', 1, 0.12, 0.3, -1.25, 0x38bdf8);
+    registerPin('m1_2_com', 'M1: (2) Chung', 1, 0.12, 0.3, -0.65, 0x38bdf8);
+    registerPin('m1_3_nc', 'M1: (3) Thường đóng', 1, 0.12, 0.3, -0.05, 0x38bdf8);
+    registerPin('m1_gnd', 'M1: GND (-)', 1, -3.32, 0.3, -0.1, 0x334155);
+    registerPin('m1_vcc', 'M1: VCC (+12V)', 1, -3.32, 0.3, 0.65, 0xef4444);
+    registerPin('led_pos', 'Đèn LED (+)', 1, 2.4, 0.25, -0.85, 0xef4444);
+    registerPin('led_neg', 'Đèn LED (-)', 1, 2.4, 0.25, -0.15, 0x334155);
+
+    // =========================================================
+    // 6. MẠCH 2: XH-W1209 + QUẠT ĐIỆN 12V 7 CÁNH (H.16.9)
+    // =========================================================
+    const g2 = new THREE.Group(); g2.visible = false; scene.add(g2);
+    const board2 = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.14, 2.7), new THREE.MeshStandardMaterial({ map: texXH_W1209 }));
+    board2.position.set(-1.6, 0.11, -0.5); board2.castShadow = true; g2.add(board2);
+
+    g2.add(new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.25, 0.2, -0.1), new THREE.Vector3(0.85, 0.25, 0.75), new THREE.Vector3(0.25, 0.18, 1.35)
+      ]), 16, 0.04, 8, false),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a })
+    ));
+    const probeMetal = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 0.55, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 })
+    );
+    probeMetal.rotation.z = Math.PI / 2; probeMetal.position.set(-0.02, 0.18, 1.35); g2.add(probeMetal);
+
+    // Quạt điện 12V xoay nhẹ góc nhìn về phía người xem để thấy rõ 7 cánh quay
+    const fan2 = new THREE.Group();
+    fan2.position.set(3.5, 0.04, -0.5);
+    fan2.rotation.y = -0.55;
+    g2.add(fan2);
+
+    const fanShroud = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.25, 2.25), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    fanShroud.position.y = 1.15; fanShroud.castShadow = true; fan2.add(fanShroud);
+
+    const fanBladeGroup = new THREE.Group();
+    fanBladeGroup.position.set(-0.1, 1.15, 0);
+    fan2.add(fanBladeGroup);
+
+    const fanCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.48, 18), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    fanCenter.rotation.z = Math.PI / 2; fanBladeGroup.add(fanCenter);
+
+    for (let i = 0; i < 7; i++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, 0.25), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      const ang = (i * Math.PI * 2) / 7;
+      blade.position.set(0, Math.cos(ang) * 0.54, Math.sin(ang) * 0.54);
+      blade.rotation.x = ang; blade.rotation.y = 0.45;
+      fanBladeGroup.add(blade);
+    }
+
+    const breezeStreaks = [];
+    for (let i = 0; i < 16; i++) {
+      const s = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.05, 0.05),
+        new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+      );
+      s.position.set(-0.4 - Math.random() * 2.2, 0.5 + Math.random() * 1.3, -0.6 + Math.random() * 1.2);
+      s.visible = false;
+      fan2.add(s);
+      breezeStreaks.push(s);
+    }
+
+    registerPin('m2_k0', 'M2: K0', 2, -2.55, 0.3, 0.95, 0x38bdf8);
+    registerPin('m2_k1', 'M2: K1', 2, -1.95, 0.3, 0.95, 0x38bdf8);
+    registerPin('m2_12v', 'M2: +12V', 2, -1.35, 0.3, 0.95, 0xef4444);
+    registerPin('m2_gnd', 'M2: GND', 2, -0.75, 0.3, 0.95, 0x334155);
+    registerPin('fan_pos', 'Quạt 12V (+)', 2, 2.95, 0.25, -0.95, 0xef4444);
+    registerPin('fan_neg', 'Quạt 12V (-)', 2, 2.95, 0.25, -0.05, 0x334155);
+
+    // =========================================================
+    // 7. MẠCH 3: FC-50 + MÁY BƠM 12V + CHẬU CÂY (H.16.10 & 16.11)
+    // =========================================================
+    const g3 = new THREE.Group(); g3.visible = false; scene.add(g3);
+    const board3 = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 2.6), new THREE.MeshStandardMaterial({ map: texFC50 }));
+    board3.position.set(-1.6, 0.11, -0.5); board3.castShadow = true; g3.add(board3);
+
+    const pot3 = new THREE.Group(); pot3.position.set(-1.6, 0.04, 2.8); g3.add(pot3);
+    const potBody = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.8, 1.3, 24), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
+    potBody.position.y = 0.65; potBody.castShadow = true; pot3.add(potBody);
+
+    const soilMat3 = new THREE.MeshStandardMaterial({ color: 0x78350f });
+    const soilDisk3 = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.14, 24), soilMat3);
+    soilDisk3.position.y = 1.25; pot3.add(soilDisk3);
+
+    const plantCrown = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 12), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+    plantCrown.scale.set(1.15, 0.8, 1.1); plantCrown.position.set(-0.22, 1.85, 0); pot3.add(plantCrown);
+
+    [-0.12, 0.12].forEach(dx => {
+      const prong = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.65, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 })
+      );
+      prong.position.set(0.45 + dx, 1.4, 0); pot3.add(prong);
+    });
+    g3.add(new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.15, 1.75, 2.8), new THREE.Vector3(-0.9, 1.0, 1.4), new THREE.Vector3(-0.7, 0.25, 0.3)
+      ]), 18, 0.04, 8, false),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    ));
+
+    const pump3 = new THREE.Group(); pump3.position.set(3.4, 0.04, -0.5); g3.add(pump3);
+    const pumpCyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.55, 1.45, 22),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3 })
+    );
+    pumpCyl.rotation.z = Math.PI / 2; pumpCyl.position.set(0.1, 0.68, 0); pumpCyl.castShadow = true; pump3.add(pumpCyl);
+
+    const waterTube = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(3.4, 1.25, -0.5), new THREE.Vector3(3.4, 2.4, 0.6),
+      new THREE.Vector3(0.9, 2.5, 2.0), new THREE.Vector3(-1.1, 2.25, 2.8)
+    ]);
+    g3.add(new THREE.Mesh(
+      new THREE.TubeGeometry(waterTube, 28, 0.085, 10, false),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 })
+    ));
+
+    // Chùm tia nước phun to và rõ vào chậu cây
+    const waterJets = [];
+    for (let i = 0; i < 24; i++) {
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
+      drop.visible = false; g3.add(drop);
+      waterJets.push({ mesh: drop, phase: i / 24, ox: (Math.random() - 0.5) * 0.45, oz: (Math.random() - 0.5) * 0.45 });
+    }
+
+    registerPin('m3_1_no', 'M3: (1) Thường mở', 3, 0.12, 0.3, -1.25, 0x38bdf8);
+    registerPin('m3_2_com', 'M3: (2) Chung', 3, 0.12, 0.3, -0.65, 0x38bdf8);
+    registerPin('m3_3_nc', 'M3: (3) Thường đóng', 3, 0.12, 0.3, -0.05, 0x38bdf8);
+    registerPin('m3_gnd', 'M3: GND (-)', 3, -3.32, 0.3, -0.1, 0x334155);
+    registerPin('m3_vcc', 'M3: VCC (+12V)', 3, -3.32, 0.3, 0.65, 0xef4444);
+    registerPin('pump_pos', 'Máy bơm (+)', 3, 2.55, 0.3, -0.85, 0xef4444);
+    registerPin('pump_neg', 'Máy bơm (-)', 3, 2.55, 0.3, -0.15, 0x334155);
+
+    // =========================================================
+    // 8. LOGIC NỐI DÂY, KIỂM TRA LỖI SGK & MÔ PHỎNG HOẠT ĐỘNG
+    // =========================================================
+    const wiresGroup = new THREE.Group();
+    scene.add(wiresGroup);
+
+    const state = {
+      circuit: 1,
+      switchOn: false,
+      pickedPin: null,
+      wires: [],
+      running: false,
+      light: 80,
+      temp: 28,
+      moisture: 70
+    };
+
+    const SGK_BLUEPRINT = {
+      1: [
+        ['bat_pos', 'sw_in', true],
+        ['sw_out', 'led_pos', true],
+        ['sw_out', 'm1_vcc', true],
+        ['m1_vcc', 'm1_2_com', true],
+        ['m1_1_no', 'led_neg', true],
+        ['bat_neg', 'm1_gnd', false]
+      ],
+      2: [
+        ['bat_pos', 'sw_in', true],
+        ['sw_out', 'fan_pos', true],
+        ['sw_out', 'm2_12v', true],
+        ['m2_12v', 'm2_k0', true],
+        ['m2_k1', 'fan_neg', true],
+        ['bat_neg', 'm2_gnd', false]
+      ],
+      3: [
+        ['bat_pos', 'sw_in', true],
+        ['sw_out', 'pump_pos', true],
+        ['sw_out', 'm3_vcc', true],
+        ['m3_vcc', 'm3_2_com', true],
+        ['m3_1_no', 'pump_neg', true],
+        ['bat_neg', 'm3_gnd', false]
+      ]
+    };
+
+    function redrawCircuitWires() {
+      while (wiresGroup.children.length > 0) wiresGroup.remove(wiresGroup.children[0]);
+      const list = state.wires.filter(w => w.circuit === state.circuit);
+      list.forEach(w => {
+        const pa = pins[w.a].pos;
+        const pb = pins[w.b].pos;
+        const mid = new THREE.Vector3().addVectors(pa, pb).multiplyScalar(0.5);
+        mid.y += 0.65;
+        const curve = new THREE.CatmullRomCurve3([pa.clone(), mid, pb.clone()]);
+        const mesh = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 24, 0.05, 8, false),
+          new THREE.MeshStandardMaterial({ color: w.isRed ? 0xdc2626 : 0x0f172a })
+        );
+        mesh.userData = { wireId: w.id };
+        wiresGroup.add(mesh);
+
+        const dots = [];
+        for (let i = 0; i < 4; i++) {
+          const d = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+          d.visible = false;
+          wiresGroup.add(d);
+          dots.push({ mesh: d, t: i / 4 });
+        }
+        w.curve = curve;
+        w.dots = dots;
+      });
+      renderWireRows();
+    }
+
+    function connectPins(a, b) {
+      if (!a || !b || a === b) return;
+      const dup = state.wires.some(w => w.circuit === state.circuit && ((w.a === a && w.b === b) || (w.a === b && w.b === a)));
+      if (dup) return;
+      const isRed = !(a.includes('neg') || b.includes('neg') || a.includes('gnd') || b.includes('gnd'));
+      state.wires.push({
+        id: 'wire_' + Math.random().toString(36).slice(2, 8),
+        circuit: state.circuit,
+        a, b, isRed
+      });
+      state.running = false;
+      redrawCircuitWires();
+      evaluateState(false);
+    }
+
+    function deleteWireById(id) {
+      state.wires = state.wires.filter(w => w.id !== id);
+      state.running = false;
+      redrawCircuitWires();
+      evaluateState(false);
+    }
+
+    function removeAllCircuitWires() {
+      state.wires = state.wires.filter(w => w.circuit !== state.circuit);
+      state.pickedPin = null;
+      state.running = false;
+      redrawCircuitWires();
+      evaluateState(false);
+    }
+
+    function loadStandardCircuit() {
+      state.wires = state.wires.filter(w => w.circuit !== state.circuit);
+      SGK_BLUEPRINT[state.circuit].forEach(([a, b, isRed]) => {
+        state.wires.push({
+          id: 'wire_' + a + '_' + b + '_' + Math.random().toString(36).slice(2, 5),
+          circuit: state.circuit,
+          a, b, isRed
+        });
+      });
+      state.pickedPin = null;
+      redrawCircuitWires();
+      evaluateState(false);
+    }
+
+    function renderWireRows() {
+      const box = document.getElementById('wire-list');
+      const list = state.wires.filter(w => w.circuit === state.circuit);
+      if (list.length === 0) {
+        box.innerHTML = '<div style="color:#64748b; font-size:11px; padding:3px;">Chưa có dây nối. Hãy bấm nối 2 chân cắm hoặc chọn [Nối mẫu chuẩn SGK].</div>';
+        return;
+      }
+      box.innerHTML = list.map(w => `
+        <div class="wire-row">
+          <span><b style="color:${w.isRed ? '#dc2626' : '#0f172a'}">${w.isRed ? '● Đỏ' : '● Đen'}:</b> ${pins[w.a].label} ↔ ${pins[w.b].label}</span>
+          <button class="wire-del" onclick="deleteWireById('${w.id}')">Tháo</button>
+        </div>
+      `).join('');
+    }
+
+    function showErrorAlert(msg) {
+      document.getElementById('error-detail').textContent = msg;
+      document.getElementById('error-screen').classList.add('show');
+      state.running = false;
+      updateLoadVisuals();
+      playErrorAlarmSound();
+    }
+
+    function closeErrorScreen() {
+      document.getElementById('error-screen').classList.remove('show');
+    }
+
+    function evaluateState(alertOnError) {
+      const list = state.wires.filter(w => w.circuit === state.circuit);
+      const expected = SGK_BLUEPRINT[state.circuit];
+
+      const badWire = list.find(w => {
+        const aPos = w.a.includes('pos') || w.a.includes('vcc') || w.a.includes('12v') || w.a.startsWith('sw_');
+        const bNeg = w.b.includes('neg') || w.b.includes('gnd');
+        const aNeg = w.a.includes('neg') || w.a.includes('gnd');
+        const bPos = w.b.includes('pos') || w.b.includes('vcc') || w.b.includes('12v') || w.b.startsWith('sw_');
+        if ((aPos && bNeg) || (aNeg && bPos)) return true;
+        return !expected.some(([ea, eb]) => (ea === w.a && eb === w.b) || (ea === w.b && eb === w.a));
+      });
+
+      const complete = expected.every(([ea, eb]) =>
+        list.some(w => (w.a === ea && w.b === eb) || (w.a === eb && w.b === ea))
+      );
+
+      if (state.switchOn && badWire) {
+        if (alertOnError) {
+          showErrorAlert(`Sai đấu nối tại cặp chân: ${pins[badWire.a].label} ↔ ${pins[badWire.b].label} (nguy cơ chập cực hoặc nhầm tiếp điểm). Hãy tháo dây này và đấu lại theo SGK!`);
+        }
+        state.running = false;
+        updateLoadVisuals();
+        return;
+      }
+
+      if (alertOnError && !complete) {
+        showErrorAlert(`Mạch điện chưa đấu đủ theo sơ đồ SGK (${list.length}/${expected.length} dây nối chuẩn). Hãy nối đủ các chân hoặc bấm [Nối mẫu chuẩn SGK].`);
+        state.running = false;
+        updateLoadVisuals();
+        return;
+      }
+
+      let envTrigger = false;
+      if (state.circuit === 1) envTrigger = state.light < 40;
+      if (state.circuit === 2) envTrigger = state.temp > 30;
+      if (state.circuit === 3) envTrigger = state.moisture < 40;
+
+      const prevRunning = state.running;
+      state.running = state.switchOn && complete && !badWire && envTrigger;
+      if (!prevRunning && state.running) {
+        playSuccessChimeSound();
+      }
+      updateLoadVisuals();
+    }
+
+    function updateLoadVisuals() {
+      const pill = document.getElementById('status-pill');
+      if (!state.switchOn) {
+        pill.textContent = 'Công tắc đang ngắt';
+        pill.style.background = '#e2e8f0';
+        pill.style.color = '#475569';
+      } else if (state.running) {
+        pill.textContent = '✅ MẠCH ĐÚNG • ĐANG HOẠT ĐỘNG';
+        pill.style.background = '#dcfce7';
+        pill.style.color = '#15803d';
+      } else {
+        pill.textContent = '⏳ Chờ kéo thanh trượt đạt ngưỡng';
+        pill.style.background = '#fef3c7';
+        pill.style.color = '#b45309';
+      }
+
+      // Mạch 1: Đèn LED 12V sáng rực
+      const on1 = (state.circuit === 1 && state.running);
+      lampFaceMat.emissiveIntensity = on1 ? 2.2 : 0;
+      lampHalo.visible = on1;
+      lampLight.intensity = on1 ? 3.5 : 0;
+      ledBeads.forEach(b => { b.material.emissiveIntensity = on1 ? 2.5 : 0; });
+
+      // Mạch 2: Bảng LED 7 đoạn & Quạt 12V
+      drawXH_W1209(state.temp, state.switchOn);
+      const on2 = (state.circuit === 2 && state.running);
+      breezeStreaks.forEach(s => { s.visible = on2; });
+
+      // Mạch 3: Máy bơm 12V tưới cây
+      const on3 = (state.circuit === 3 && state.running);
+      waterJets.forEach(d => { d.mesh.visible = on3; });
+      soilMat3.color.setHex(state.moisture >= 40 ? 0x3b1c0a : 0x854d0e);
+    }
+
+    // Nút thử kích hoạt nhanh để quan sát thiết bị chạy ngay
+    function forceTriggerCondition() {
+      if (!state.switchOn) toggleSwitch();
+      const slider = document.getElementById('env-slider');
+      if (state.circuit === 1) {
+        slider.value = 10;
+        onEnvSlider(10);
+      } else if (state.circuit === 2) {
+        slider.value = 38;
+        onEnvSlider(38);
+      } else {
+        slider.value = 15;
+        onEnvSlider(15);
+      }
+      evaluateState(true);
+    }
+
+    function runCheckAndSimulate() {
+      if (!state.switchOn) toggleSwitch();
+      evaluateState(true);
+    }
+
+    function toggleSwitch() {
+      state.switchOn = !state.switchOn;
+      const btn = document.getElementById('sw-btn');
+      btn.className = 'sw-toggle-btn ' + (state.switchOn ? 'on' : 'off');
+      btn.textContent = state.switchOn ? '⚡ CÔNG TẮC 12V: ĐANG ĐÓNG' : '⚡ CÔNG TẮC 12V: ĐANG NGẮT';
+      swRocker.rotation.z = state.switchOn ? -0.25 : 0.25;
+      evaluateState(state.switchOn);
+    }
+
+    function selectCircuit(id) {
+      state.circuit = id;
+      state.pickedPin = null;
+      g1.visible = (id === 1);
+      g2.visible = (id === 2);
+      g3.visible = (id === 3);
+      [1, 2, 3].forEach(i => document.getElementById('card-' + i).classList.toggle('active', i === id));
+
+      const slider = document.getElementById('env-slider');
+      const ruleTxt = document.getElementById('rule-text');
+      if (id === 1) {
+        document.getElementById('env-label').textContent = 'Độ sáng môi trường:';
+        document.getElementById('min-txt').textContent = '🌑 Trời tối (0%)';
+        document.getElementById('max-txt').textContent = '☀️ Trời sáng (100%)';
+        ruleTxt.textContent = 'Đèn sáng khi: Trời tối (< 40%)';
+        slider.min = 0; slider.max = 100; slider.step = 1; slider.value = state.light;
+      } else if (id === 2) {
+        document.getElementById('env-label').textContent = 'Nhiệt độ môi trường (°C):';
+        document.getElementById('min-txt').textContent = '❄️ 15°C';
+        document.getElementById('max-txt').textContent = '🔥 50°C';
+        ruleTxt.textContent = 'Quạt quay khi: Nhiệt độ > 30°C';
+        slider.min = 15; slider.max = 50; slider.step = 0.5; slider.value = state.temp;
+      } else {
+        document.getElementById('env-label').textContent = 'Độ ẩm đất (%):';
+        document.getElementById('min-txt').textContent = '🏜️ Đất khô (0%)';
+        document.getElementById('max-txt').textContent = '💧 Đất ẩm (100%)';
+        ruleTxt.textContent = 'Bơm tưới khi: Đất khô (< 40%)';
+        slider.min = 0; slider.max = 100; slider.step = 1; slider.value = state.moisture;
+      }
+      onEnvSlider(slider.value);
+      redrawCircuitWires();
+      evaluateState(false);
+    }
+
+    function onEnvSlider(val) {
+      const v = parseFloat(val);
+      const badge = document.getElementById('env-badge');
+      if (state.circuit === 1) {
+        state.light = v;
+        badge.textContent = `${v}% (${v < 40 ? 'Trời tối' : 'Trời sáng'})`;
+        scene.background.setHSL(0.58, 0.25, 0.34 + (v / 100) * 0.56);
+      } else if (state.circuit === 2) {
+        state.temp = v;
+        badge.textContent = `${v.toFixed(1)} °C (${v > 30 ? 'Nóng' : 'Mát'})`;
+        scene.background.setHex(0xe2eaf2);
+      } else {
+        state.moisture = v;
+        badge.textContent = `${v}% (${v < 40 ? 'Đất khô' : 'Đủ ẩm'})`;
+        scene.background.setHex(0xe2eaf2);
+      }
+      evaluateState(false);
+    }
+
+    function toggleHeaderBox() {
+      const box = document.getElementById('header-box');
+      const btn = document.getElementById('collapse-btn');
+      box.classList.toggle('minimized');
+      btn.textContent = box.classList.contains('minimized') ? '▼ Mở rộng' : '▲ Thu gọn';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        document.getElementById('fs-btn').textContent = '🗗 Thoát toàn màn hình';
+      } else {
+        document.exitFullscreen().catch(() => {});
+        document.getElementById('fs-btn').textContent = '⛶ Toàn màn hình';
+      }
+    }
+
+    function openSchemeModal(open) {
+      document.getElementById('scheme-modal').classList.toggle('open', open);
+    }
+
+    let showLabels = true;
+    function togglePinLabels() {
+      showLabels = !showLabels;
+      const btn = document.getElementById('lbl-btn');
+      btn.textContent = showLabels ? '🏷️ Nhãn cổng: BẬT' : '🏷️ Nhãn cổng: TẮT';
+      btn.classList.toggle('active', showLabels);
+    }
+
+    let camGoalPos = null, camGoalTarget = null;
+    function setCameraPreset(mode) {
+      if (mode === 'top') {
+        camGoalPos = new THREE.Vector3(-1.3, 16.5, 0.2);
+        camGoalTarget = new THREE.Vector3(-1.3, 0, 0.2);
+      } else if (mode === '3d') {
+        camGoalPos = new THREE.Vector3(-0.8, 12.0, 14.0);
+        camGoalTarget = new THREE.Vector3(-1.0, 0.4, 0.3);
+      } else {
+        camGoalPos = new THREE.Vector3(-1.6, 5.2, 4.6);
+        camGoalTarget = new THREE.Vector3(-1.6, 0.2, -0.3);
+      }
+    }
+
+    // Nhãn nổi đầu nối
+    const labelsLayer = document.getElementById('labels-layer');
+    const pinChipMap = {};
+    Object.values(pins).forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'pin-chip';
+      div.textContent = p.label;
+      labelsLayer.appendChild(div);
+      pinChipMap[p.id] = div;
+    });
+
+    // Raycaster bấm đầu nối, dây nối hoặc công tắc 3D
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 5) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const pHits = raycaster.intersectObjects(pinMeshes);
+      if (pHits.length > 0) {
+        const pid = pHits[0].object.userData.pinId;
+        if (!state.pickedPin) {
+          state.pickedPin = pid;
+          document.getElementById('wire-hint').innerHTML = `Đã chọn <b>${pins[pid].label}</b>. Hãy bấm chân thứ 2 để nối dây!`;
+        } else {
+          connectPins(state.pickedPin, pid);
+          state.pickedPin = null;
+          document.getElementById('wire-hint').innerHTML = `Đã nối dây! Tiếp tục nối thêm hoặc bấm <b>KIỂM TRA & CHẠY THỬ</b>.`;
+        }
+        return;
+      }
+
+      const wHits = raycaster.intersectObjects(wiresGroup.children);
+      if (wHits.length > 0 && wHits[0].object.userData.wireId) {
+        deleteWireById(wHits[0].object.userData.wireId);
+        return;
+      }
+
+      const swHits = raycaster.intersectObjects([swRocker, swHousing]);
+      if (swHits.length > 0) toggleSwitch();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================
+    // 9. VÒNG LẶP HOẠT HÌNH 3D
+    // =========================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const now = clock.getElapsedTime();
+
+      if (camGoalPos && camGoalTarget) {
+        camera.position.lerp(camGoalPos, 0.08);
+        controls.target.lerp(camGoalTarget, 0.08);
+        if (camera.position.distanceTo(camGoalPos) < 0.05) { camGoalPos = null; camGoalTarget = null; }
+      }
+      controls.update();
+
+      // Hạt sáng dòng điện chạy trên dây khi mạch đúng & đang bật tải
+      state.wires.filter(w => w.circuit === state.circuit).forEach(w => {
+        w.dots.forEach(d => {
+          d.mesh.visible = state.running;
+          if (state.running) {
+            d.t = (d.t + dt * 0.6) % 1;
+            d.mesh.position.copy(w.curve.getPointAt(d.t));
+          }
+        });
+      });
+
+      // Hào quang đèn LED nhấp nháy nhẹ
+      if (state.circuit === 1 && state.running) {
+        lampHalo.scale.setScalar(1 + Math.sin(now * 8) * 0.06);
+      }
+
+      // Quạt quay & luồng gió bay (Mạch 2)
+      if (state.circuit === 2 && state.running) {
+        fanBladeGroup.rotation.x += dt * 26;
+        breezeStreaks.forEach(s => {
+          s.position.x -= dt * 4.5;
+          if (s.position.x < -2.6) s.position.x = -0.35;
+        });
+      }
+
+      // Máy bơm rung & phun tia nước rõ vào chậu cây (Mạch 3)
+      if (state.circuit === 3 && state.running) {
+        pumpCyl.position.y = 0.68 + Math.sin(now * 55) * 0.035;
+        waterJets.forEach(d => {
+          d.phase = (d.phase + dt * 1.45) % 1;
+          d.mesh.position.set(
+            -1.1 - d.phase * 0.45 + d.ox,
+            2.25 - d.phase * d.phase * 0.92,
+            2.8 + d.oz
+          );
+        });
+      } else {
+        pumpCyl.position.y = 0.68;
+      }
+
+      // Cập nhật nhãn nổi đầu nối
+      Object.values(pins).forEach(p => {
+        const chip = pinChipMap[p.id];
+        const valid = (p.circuit === 0 || p.circuit === state.circuit);
+        if (!showLabels || !valid) { chip.style.display = 'none'; return; }
+        const pr = p.pos.clone().project(camera);
+        const x = (pr.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-pr.y * 0.5 + 0.5) * window.innerHeight;
+        if (pr.z > 1 || x > window.innerWidth - 392) { chip.style.display = 'none'; return; }
+        chip.style.display = 'block';
+        chip.style.left = x + 'px';
+        chip.style.top = y + 'px';
+        chip.classList.toggle('picked', state.pickedPin === p.id);
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    selectCircuit(1);
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô Phỏng 3D: Bài 5 Bản Vẽ Nhà (Hình 5.3 & 5.4) - Công Nghệ 8 KNTT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Be Vietnam Pro', sans-serif; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f1f5f9; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .btn-active {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+      color: #ffffff !important;
+      border-color: #0369a1 !important;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+
+    .btn-amber-active {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+      color: #ffffff !important;
+      border-color: #b45309 !important;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-rose-active {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+      color: #ffffff !important;
+      border-color: #be123c !important;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);
+    }
+
+    #canvas-container {
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #f8fafc 100%);
+    }
+  </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen w-screen select-none">
+
+  <!-- LEFT 75%: 3D INTERACTIVE HOUSE VIEWPORT -->
+  <div id="canvas-container" class="relative w-full md:w-3/4 h-3/5 md:h-full overflow-hidden">
+
+    <!-- Top Floating Title Badge with Collapsible Toggle -->
+    <div id="title-card" class="absolute top-3 left-3 z-10 bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl transition-all duration-300 max-w-lg">
+      <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse shrink-0"></span>
+          <span id="compact-title" class="hidden font-extrabold text-sm text-slate-800 truncate">
+            Bài 5: Bản vẽ nhà (SGK Công nghệ 8)
+          </span>
+          <span id="full-kicker" class="text-xs font-bold uppercase tracking-wider text-sky-700 truncate">
+            Công Nghệ 8 • Kết Nối Tri Thức Với Cuộc Sống
+          </span>
+        </div>
+
+        <button id="btn-toggle-title" title="Thu gọn / Mở rộng bảng tiêu đề"
+          class="flex items-center gap-1 bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 font-bold text-xs px-2.5 py-1 rounded-lg border border-slate-200 transition cursor-pointer shrink-0">
+          <svg id="icon-chevron" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+          <span id="toggle-title-text">Thu gọn</span>
+        </button>
+      </div>
+
+      <div id="title-card-body" class="px-4 pb-3 pt-0.5 border-t border-slate-100">
+        <h1 id="main-title" class="text-lg md:text-xl font-extrabold text-slate-800 leading-tight">
+          BÀI 5: BẢN VẼ NHÀ (HÌNH 5.3 & 5.4)
+        </h1>
+        <p id="main-sub" class="text-xs text-slate-600 mt-1 font-medium leading-snug">
+          Nhà một tầng mái dốc (19360×4500×6350) • Kéo chuột trái xoay 360°, lăn chuột thu/phóng
+        </p>
+      </div>
+    </div>
+
+    <!-- Top Right Fullscreen Button -->
+    <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+      <button id="btn-fullscreen" title="Phóng to toàn màn hình trình chiếu"
+        class="flex items-center gap-2 bg-white/95 hover:bg-sky-50 text-slate-800 font-bold text-xs md:text-sm px-3.5 py-2.5 rounded-xl shadow-md border border-slate-200 transition active:scale-95 cursor-pointer">
+        <svg class="w-5 h-5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span id="fs-text">Toàn màn hình</span>
+      </button>
+    </div>
+
+    <!-- Modal: Kết quả đọc bản vẽ nhà (Bảng 5.2 SGK) -->
+    <div id="info-modal" class="hidden absolute inset-0 z-30 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[88%] overflow-y-auto p-5 md:p-6">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase text-sky-700">SGK Công nghệ 8 • Kết nối tri thức (Trang 30–31)</span>
+            <h3 id="modal-title" class="text-lg md:text-xl font-extrabold text-slate-800">KẾT QUẢ ĐỌC BẢN VẼ NHÀ (BẢNG 5.2)</h3>
+          </div>
+          <button id="btn-close-modal" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-extrabold cursor-pointer">✕</button>
+        </div>
+        <div id="modal-body" class="space-y-3 text-xs md:text-sm text-slate-700"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Status & Legend Bar -->
+    <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 bg-white/95 backdrop-blur-md border border-slate-200 shadow-md rounded-xl px-4 py-2 text-xs md:text-sm pointer-events-none">
+      <div id="view-status" class="font-bold text-slate-800 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+        <span>Chế độ: Phối cảnh 3D tổng thể ngôi nhà một tầng mái dốc</span>
+      </div>
+      <div id="dim-badge" class="font-bold text-sky-700 bg-sky-100 px-3 py-1 rounded-lg">
+        Tỉ lệ 1:100 • 19360 × 4500 × 6350
+      </div>
+    </div>
+
+    <!-- Three.js Canvas Mount -->
+    <div id="webgl-mount" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+  </div>
+
+  <!-- RIGHT 25%: TEACHER CONTROL PANEL -->
+  <div class="w-full md:w-1/4 h-2/5 md:h-full bg-white border-t md:border-t-0 md:border-l border-slate-200 shadow-xl flex flex-col justify-between overflow-y-auto p-4 md:p-5 gap-3.5 z-20">
+
+    <div class="space-y-4">
+      <!-- GROUP 1: CHỌN MẪU NHÀ TRONG SGK -->
+      <section>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-sm">1</span>
+          <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Chọn mẫu nhà (SGK)</h2>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <button data-house="pitched" class="house-btn btn-active text-left px-3.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-bold text-sm text-slate-700 transition cursor-pointer">
+            Mẫu 1: Nhà một tầng mái dốc (H.5.3)
+            <span class="block text-xs font-normal opacity-85 mt-0.5">19360×4500×6350 • 5 phòng + Hành lang</span>
+          </button>
+          <button data-house="flat" class="house-btn text-left px-3.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-bold text-sm text-slate-700 transition cursor-pointer">
+            Mẫu 2: Nhà mái bằng (H.5.4)
+            <span class="block text-xs font-normal opacity-85 mt-0.5">14400×7000×4200 • Thực hành trang 31</span>
+          </button>
+        </div>
+      </section>
+
+      <hr class="border-slate-200" />
+
+      <!-- GROUP 2: KHÁM PHÁ CẤU TẠO 3D -->
+      <section>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-700 font-extrabold text-sm">2</span>
+          <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Khám phá cấu tạo 3D</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-1.5">
+          <button id="btn-roof"
+            class="w-full py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 text-slate-800 font-extrabold text-xs md:text-sm transition cursor-pointer flex items-center justify-between">
+            <span>🏠 Mở / Đóng phần mái</span>
+            <span id="roof-badge" class="text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">Đang đóng</span>
+          </button>
+
+          <button id="btn-movable-wall"
+            class="w-full py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-800 font-extrabold text-xs md:text-sm transition cursor-pointer flex items-center justify-between">
+            <span>🧱 Tường di động (Mờ 80% & Hạ vách)</span>
+            <span id="wall-badge" class="text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">Tắt</span>
+          </button>
+
+          <button id="btn-section"
+            class="w-full py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-rose-50 text-slate-800 font-extrabold text-xs md:text-sm transition cursor-pointer flex items-center justify-between">
+            <span>✂️ Mặt cắt 1-1 (Xem kết cấu)</span>
+            <span id="sec-badge" class="text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">Tắt</span>
+          </button>
+        </div>
+      </section>
+
+      <hr class="border-slate-200" />
+
+      <!-- GROUP 3: HÌNH BIỂU DIỄN BẢN VẼ NHÀ -->
+      <section>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-sky-100 text-sky-700 font-extrabold text-sm">3</span>
+          <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Hình biểu diễn bản vẽ nhà</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-view="iso" class="view-btn btn-active px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-bold text-xs text-slate-700 transition cursor-pointer">
+            🎥 3D Tổng thể
+          </button>
+          <button data-view="plan" class="view-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 font-bold text-xs text-slate-700 transition cursor-pointer">
+            ⬇️ MẶT BẰNG
+          </button>
+          <button data-view="front" class="view-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-emerald-50 font-bold text-xs text-slate-700 transition cursor-pointer">
+            ⬅️ MẶT ĐỨNG
+          </button>
+          <button data-view="sec11" class="view-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-rose-50 font-bold text-xs text-slate-700 transition cursor-pointer">
+            📐 MẶT CẮT 1-1
+          </button>
+        </div>
+      </section>
+
+      <hr class="border-slate-200" />
+
+      <!-- GROUP 4: CHÚ THÍCH & ĐỌC BẢN VẼ -->
+      <section>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold text-sm">4</span>
+          <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Chú thích & Đọc bản vẽ</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-room-labels"
+            class="py-2 px-2 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 font-bold text-xs hover:bg-sky-100 transition cursor-pointer">
+            🏷️ Tên phòng: BẬT
+          </button>
+          <button id="btn-dims"
+            class="py-2 px-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-bold text-xs hover:bg-blue-100 transition cursor-pointer">
+            📏 Kích thước: BẬT
+          </button>
+        </div>
+
+        <button id="btn-open-table"
+          class="w-full mt-2 py-2.5 px-3 rounded-xl border-2 border-slate-800 bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs md:text-sm shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+          <span>📋 Kết quả đọc bản vẽ (Bảng 5.2)</span>
+        </button>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      // ==========================================
+      // COLLAPSIBLE TITLE CARD LOGIC
+      // ==========================================
+      let isTitleCollapsed = false;
+      const titleCardBody = document.getElementById('title-card-body');
+      const compactTitle = document.getElementById('compact-title');
+      const fullKicker = document.getElementById('full-kicker');
+      const toggleTitleText = document.getElementById('toggle-title-text');
+      const iconChevron = document.getElementById('icon-chevron');
+      const btnToggleTitle = document.getElementById('btn-toggle-title');
+
+      function setTitleCollapsed(collapsed) {
+        isTitleCollapsed = collapsed;
+        if (isTitleCollapsed) {
+          titleCardBody.classList.add('hidden');
+          compactTitle.classList.remove('hidden');
+          fullKicker.classList.add('hidden');
+          toggleTitleText.textContent = 'Mở rộng';
+          iconChevron.style.transform = 'rotate(180deg)';
+        } else {
+          titleCardBody.classList.remove('hidden');
+          compactTitle.classList.add('hidden');
+          fullKicker.classList.remove('hidden');
+          toggleTitleText.textContent = 'Thu gọn';
+          iconChevron.style.transform = 'rotate(0deg)';
+        }
+      }
+      btnToggleTitle.addEventListener('click', () => setTitleCollapsed(!isTitleCollapsed));
+
+      // ==========================================
+      // 1. THREE.JS SCENE, CAMERA, RENDERER
+      // ==========================================
+      const mount = document.getElementById('webgl-mount');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / mount.clientHeight, 1, 2500);
+      const defaultCamPitched = new THREE.Vector3(-195, 115, 165);
+      const defaultCamFlat = new THREE.Vector3(175, 110, 155);
+      camera.position.copy(defaultCamPitched);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.localClippingEnabled = true;
+      mount.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 18, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 70;
+      controls.maxDistance = 650;
+
+      controls.addEventListener('start', () => {
+        camAnimating = false;
+        if (!isTitleCollapsed) setTitleCollapsed(true);
+      });
+
+      // Daylight Architectural Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+      const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.82);
+      sunLight.position.set(-160, 260, 180);
+      scene.add(sunLight);
+      const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.42);
+      fillLight.position.set(180, 120, -160);
+      scene.add(fillLight);
+
+      // ==========================================
+      // 2. SHARED SCENE CONTAINERS & HELPERS
+      // ==========================================
+      const rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      const envGroup = new THREE.Group();
+      const houseGroup = new THREE.Group();
+      const interiorWallsGroup = new THREE.Group();
+      const roofGroup = new THREE.Group();
+      const roomLabelsGroup = new THREE.Group();
+      const dimsGroup = new THREE.Group();
+
+      rootGroup.add(envGroup);
+      rootGroup.add(houseGroup);
+      rootGroup.add(interiorWallsGroup);
+      rootGroup.add(roofGroup);
+      rootGroup.add(roomLabelsGroup);
+      rootGroup.add(dimsGroup);
+
+      let currentHouse = 'pitched'; // 'pitched' (H.5.3) | 'flat' (H.5.4)
+      let exteriorWallMats = [];
+      let allClippableMats = [];
+      let activeClipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+      let currentSectionX = -23.2;
+      let currentFloorY = 4.5;
+
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x1e293b, linewidth: 1.5 });
+      const dimMat = new THREE.LineBasicMaterial({ color: 0xdc2626, linewidth: 1.8 });
+
+      function regMat(mat, isExtWall = false) {
+        allClippableMats.push(mat);
+        if (isExtWall) exteriorWallMats.push(mat);
+        return mat;
+      }
+
+      function addEdges(mesh, threshold = 25) {
+        const edges = new THREE.EdgesGeometry(mesh.geometry, threshold);
+        const line = new THREE.LineSegments(edges, edgeMat);
+        mesh.add(line);
+      }
+
+      function makeBox(w, h, d, mat, x, y, z, addBorder = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y, z);
+        if (addBorder) addEdges(mesh);
+        return mesh;
+      }
+
+      function makeTree(x, z, scale = 1.0) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.2 * scale, 1.8 * scale, 9 * scale, 10),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
+        );
+        trunk.position.y = 4.5 * scale;
+        g.add(trunk);
+
+        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 });
+        const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(6.5 * scale, 1), foliageMat);
+        crown1.position.y = 11.5 * scale;
+        g.add(crown1);
+
+        const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(4.8 * scale, 1), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 }));
+        crown2.position.set(2.2 * scale, 15.5 * scale, 1.2 * scale);
+        g.add(crown2);
+
+        g.position.set(x, 0, z);
+        return g;
+      }
+
+      function makeRoomTag(text) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 440;
+        canvas.height = 96;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+        ctx.beginPath();
+        ctx.roundRect(10, 10, 420, 76, 18);
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 30px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 220, 49);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+        sp.scale.set(27, 6.0, 1);
+        return sp;
+      }
+
+      function makeDimText(text) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 88;
+        const ctx = canvas.getContext('2d');
+        ctx.font = 'italic bold 44px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.strokeText(text, 128, 44);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText(text, 128, 44);
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      function add3DDim(p1, p2, offsetVec, labelText, nudge = new THREE.Vector3(0, 3.0, 0)) {
+        const d1 = p1.clone().add(offsetVec);
+        const d2 = p2.clone().add(offsetVec);
+        const extDir = offsetVec.clone().normalize();
+        const pts = [
+          p1, d1.clone().addScaledVector(extDir, 2.5),
+          p2, d2.clone().addScaledVector(extDir, 2.5),
+          d1, d2
+        ];
+        dimsGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), dimMat));
+
+        const dir = new THREE.Vector3().subVectors(d2, d1).normalize();
+        const coneGeo = new THREE.ConeGeometry(0.95, 3.0, 10);
+        const coneMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+
+        const c1 = new THREE.Mesh(coneGeo, coneMat);
+        c1.position.copy(d1).addScaledVector(dir, 1.5);
+        c1.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
+        dimsGroup.add(c1);
+
+        const c2 = new THREE.Mesh(coneGeo, coneMat);
+        c2.position.copy(d2).addScaledVector(dir, -1.5);
+        c2.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        dimsGroup.add(c2);
+
+        const mid = new THREE.Vector3().addVectors(d1, d2).multiplyScalar(0.5).add(nudge);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeDimText(labelText), depthTest: false }));
+        sp.scale.set(17, 5.8, 1);
+        sp.position.copy(mid);
+        dimsGroup.add(sp);
+      }
+
+      function clearAllHouse() {
+        [envGroup, houseGroup, interiorWallsGroup, roofGroup, roomLabelsGroup, dimsGroup].forEach(g => {
+          while (g.children.length > 0) g.remove(g.children[0]);
+        });
+        exteriorWallMats = [];
+        allClippableMats = [];
+        interiorWallsGroup.scale.set(1, 1, 1);
+        interiorWallsGroup.position.set(0, 0, 0);
+        roofGroup.position.set(0, 0, 0);
+        roofGroup.visible = true;
+      }
+
+      // Reusable Architectural Doors & Windows
+      function buildWindowUnit(parent, x, y, z, rotY, winW, winH, panes, woodMat, glassMat) {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        g.rotation.y = rotY;
+        g.add(makeBox(winW, 1.0, 2.3, woodMat, 0, winH / 2 - 0.5, 0));
+        g.add(makeBox(winW, 1.0, 2.3, woodMat, 0, -winH / 2 + 0.5, 0));
+        g.add(makeBox(1.0, winH, 2.3, woodMat, -winW / 2 + 0.5, 0, 0));
+        g.add(makeBox(1.0, winH, 2.3, woodMat, winW / 2 - 0.5, 0, 0));
+        // Sill ledge
+        g.add(makeBox(winW + 2.0, 0.9, 3.2, woodMat, 0, -winH / 2 - 0.3, 0.3));
+        // Mullions
+        for (let i = 1; i < panes; i++) {
+          const mx = -winW / 2 + (winW / panes) * i;
+          g.add(makeBox(0.75, winH - 1.5, 2.0, woodMat, mx, 0, 0));
+        }
+        g.add(makeBox(winW - 1.6, winH - 1.6, 0.45, glassMat, 0, 0, 0, false));
+        parent.add(g);
+      }
+
+      function buildDoubleDoorUnit(parent, x, yBase, z, rotY, doorW, doorH, woodMat, glassMat) {
+        const g = new THREE.Group();
+        g.position.set(x, yBase, z);
+        g.rotation.y = rotY;
+        g.add(makeBox(doorW + 1.8, 1.1, 2.5, woodMat, 0, doorH + 0.5, 0));
+        g.add(makeBox(1.0, doorH, 2.5, woodMat, -doorW / 2 - 0.45, doorH / 2, 0));
+        g.add(makeBox(1.0, doorH, 2.5, woodMat, doorW / 2 + 0.45, doorH / 2, 0));
+
+        // Left & Right door leaves slightly open inward
+        const l1 = new THREE.Group();
+        l1.position.set(-doorW / 2, 0, 0);
+        l1.rotation.y = -0.35;
+        l1.add(makeBox(doorW / 2 - 0.25, doorH - 0.5, 0.85, woodMat, doorW / 4, doorH / 2, 0));
+        l1.add(makeBox(doorW / 2 - 3.2, doorH * 0.38, 0.95, glassMat, doorW / 4, doorH * 0.68, 0, false));
+        g.add(l1);
+
+        const l2 = new THREE.Group();
+        l2.position.set(doorW / 2, 0, 0);
+        l2.rotation.y = 0.35;
+        l2.add(makeBox(doorW / 2 - 0.25, doorH - 0.5, 0.85, woodMat, -doorW / 4, doorH / 2, 0));
+        l2.add(makeBox(doorW / 2 - 3.2, doorH * 0.38, 0.95, glassMat, -doorW / 4, doorH * 0.68, 0, false));
+        g.add(l2);
+
+        parent.add(g);
+      }
+
+      function buildSingleDoorLeaf(parent, hingeX, yBase, hingeZ, rotY, doorW, doorH, woodMat) {
+        const g = new THREE.Group();
+        g.position.set(hingeX, yBase, hingeZ);
+        g.rotation.y = rotY;
+        g.add(makeBox(doorW, doorH, 0.75, woodMat, doorW / 2, doorH / 2, 0));
+        parent.add(g);
+      }
+
+      // ==========================================
+      // 3. BUILD MODEL 1: NHÀ MỘT TẦNG MÁI DỐC (HÌNH 5.3 SGK, TRANG 30)
+      // Dimensions: 193.6 x 45.0 x 63.5 (Plinth 4.5, Wall 37.0, Roof 22.0)
+      // ==========================================
+      function buildPitchedHouse() {
+        clearAllHouse();
+        const L = 193.6;
+        const W = 45.0;
+        const H_PLINTH = 4.5;
+        const H_WALL = 37.0;
+        const H_ROOF = 22.0;
+        const yFloor = H_PLINTH;
+        const yRoofBase = yFloor + H_WALL; // 41.5
+        currentFloorY = yFloor;
+
+        // X coords along L=193.6 from -96.8 to +96.8
+        const x0 = -L / 2;              // -96.8 (Porch outer edge)
+        const xFrontWall = x0 + 8.6;    // -88.2
+        const xLivingEnd = xFrontWall + 50.0; // -38.2
+        const xBed1End = xLivingEnd + 34.0;   // -4.2
+        const xBed2End = xBed1End + 34.0;     // +29.8
+        const xWcEnd = xBed2End + 25.0;       // +54.8
+        const xBackWall = xWcEnd + 42.0;      // +96.8
+
+        // Z coords along W=45.0: -22.5 (back rooms) to +22.5 (corridor side)
+        const zBack = -W / 2;            // -22.5
+        const zCorrWall = zBack + 31.5;  // +9.0 (31.5 rooms, 13.5 corridor)
+        const zFront = W / 2;            // +22.5
+
+        // Section 1-1 cuts through Bedroom 1 at x = -21.2, arrow points LEFT (-X) -> keep X <= -21.2!
+        currentSectionX = -21.2;
+        activeClipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), currentSectionX);
+
+        // --- Environment ---
+        const lawn = new THREE.Mesh(new THREE.BoxGeometry(310, 2, 165), new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.9 }));
+        lawn.position.set(0, -1, 0);
+        envGroup.add(lawn);
+
+        const walkway = new THREE.Mesh(new THREE.BoxGeometry(52, 0.4, 22), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 }));
+        walkway.position.set(x0 - 24, 0.2, 8);
+        envGroup.add(walkway);
+
+        envGroup.add(makeTree(-122, -38, 1.15));
+        envGroup.add(makeTree(-118, 42, 0.95));
+        envGroup.add(makeTree(115, -36, 1.1));
+        envGroup.add(makeTree(118, 38, 0.9));
+
+        // --- Materials ---
+        const plinthMat = regMat(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+        const floorTileMat = regMat(new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }));
+        const corrTileMat = regMat(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }));
+        const wcTileMat = regMat(new THREE.MeshStandardMaterial({ color: 0xcffafe, roughness: 0.5 }));
+        const extWallMat = regMat(new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.65, transparent: true, opacity: 1.0 }), true);
+        const intWallMat = regMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 }));
+        const woodMat = regMat(new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.55 }));
+        const trussWoodMat = regMat(new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 }));
+        const glassMat = regMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.15 }));
+        const roofTileMat = regMat(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.52 }));
+        const gableMat = regMat(new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 }));
+
+        // --- Plinth, Steps & Floors ---
+        houseGroup.add(makeBox(L, H_PLINTH, W, plinthMat, 0, H_PLINTH / 2, 0));
+        houseGroup.add(makeBox(4.5, 1.5, 18, plinthMat, x0 - 2.25, 0.75, 10));
+        houseGroup.add(makeBox(2.8, 3.0, 18, plinthMat, x0 - 1.4, 1.5, 10));
+
+        houseGroup.add(makeBox(xBackWall - xFrontWall, 0.4, 31.5, floorTileMat, (xFrontWall + xBackWall) / 2, yFloor + 0.2, (zBack + zCorrWall) / 2, false));
+        houseGroup.add(makeBox(xBackWall - xFrontWall, 0.4, 13.5, corrTileMat, (xFrontWall + xBackWall) / 2, yFloor + 0.2, (zCorrWall + zFront) / 2, false));
+        houseGroup.add(makeBox(25.0, 0.45, 31.5, wcTileMat, (xBed2End + xWcEnd) / 2, yFloor + 0.23, (zBack + zCorrWall) / 2, false));
+
+        const wt = 1.8;
+        const yWallMid = yFloor + H_WALL / 2;
+
+        // --- Exterior Walls ---
+        // 1. Porch Columns at x0 = -96.8
+        houseGroup.add(makeBox(2.0, H_WALL, 2.0, extWallMat, x0 + 1.0, yWallMid, zFront - 1.0));
+        houseGroup.add(makeBox(2.0, H_WALL, 2.0, extWallMat, x0 + 1.0, yWallMid, zBack + 1.0));
+
+        // 2. Front Facade Wall at xFrontWall = -88.2 (1 Double Door 16x26 + 1 Double Window 11x15)
+        // Corridor/Left side in Mặt đứng = z in [2, 18] (center z=10) -> Double door; Right side = z in [-16, -5] (center z=-10.5) -> Double window
+        houseGroup.add(makeBox(wt, H_WALL, 4.5, extWallMat, xFrontWall, yWallMid, zFront - 2.25));
+        houseGroup.add(makeBox(wt, H_WALL - 26, 16, extWallMat, xFrontWall, yFloor + 26 + (H_WALL - 26) / 2, 10));
+        houseGroup.add(makeBox(wt, H_WALL, 7.0, extWallMat, xFrontWall, yWallMid, -1.5));
+        houseGroup.add(makeBox(wt, 11, 11, extWallMat, xFrontWall, yFloor + 5.5, -10.5));
+        houseGroup.add(makeBox(wt, H_WALL - 26, 11, extWallMat, xFrontWall, yFloor + 26 + (H_WALL - 26) / 2, -10.5));
+        houseGroup.add(makeBox(wt, H_WALL, 6.5, extWallMat, xFrontWall, yWallMid, zBack + 3.25));
+        buildDoubleDoorUnit(houseGroup, xFrontWall, yFloor, 10, Math.PI / 2, 16, 26, woodMat, glassMat);
+        buildWindowUnit(houseGroup, xFrontWall, yFloor + 11 + 7.5, -10.5, Math.PI / 2, 11, 15, 2, woodMat, glassMat);
+
+        // 3. Corridor Side Exterior Wall at zFront = +22.5 (Exact 3 double windows per Bảng 5.2 -> total 4 double windows!)
+        const winCorrXs = [-63, -10, 48];
+        let cx = xFrontWall;
+        winCorrXs.forEach(wx => {
+          const seg = (wx - 5.5) - cx;
+          if (seg > 0.1) houseGroup.add(makeBox(seg, H_WALL, wt, extWallMat, cx + seg / 2, yWallMid, zFront - wt / 2));
+          houseGroup.add(makeBox(11, 11, wt, extWallMat, wx, yFloor + 5.5, zFront - wt / 2));
+          houseGroup.add(makeBox(11, H_WALL - 26, wt, extWallMat, wx, yFloor + 26 + (H_WALL - 26) / 2, zFront - wt / 2));
+          buildWindowUnit(houseGroup, wx, yFloor + 11 + 7.5, zFront - wt / 2, 0, 11, 15, 2, woodMat, glassMat);
+          cx = wx + 5.5;
+        });
+        houseGroup.add(makeBox(xBackWall - cx, H_WALL, wt, extWallMat, cx + (xBackWall - cx) / 2, yWallMid, zFront - wt / 2));
+
+        // 4. Back Exterior Wall at zBack = -22.5 (Solid per Bảng 5.2 exact count of 4 windows)
+        houseGroup.add(makeBox(xBackWall - xFrontWall, H_WALL, wt, extWallMat, (xFrontWall + xBackWall) / 2, yWallMid, zBack + wt / 2));
+
+        // 5. Right End Wall at xBackWall = +96.8
+        houseGroup.add(makeBox(wt, H_WALL, W, extWallMat, xBackWall - wt / 2, yWallMid, 0));
+
+        // --- Interior Partition Walls (Placed inside interiorWallsGroup so Movable Wall lowers them smoothly!) ---
+        interiorWallsGroup.position.set(0, yFloor, 0);
+        const it = 1.2;
+        const iMidY = H_WALL / 2;
+
+        // Cross partitions
+        [xLivingEnd, xBed1End, xBed2End, xWcEnd].forEach(px => {
+          interiorWallsGroup.add(makeBox(it, H_WALL, 31.5, intWallMat, px, iMidY, (zBack + zCorrWall) / 2));
+        });
+
+        // Corridor longitudinal wall (z = zCorrWall = +9.0, from xLivingEnd to xWcEnd, with 3 single doors)
+        const sDoors = [xLivingEnd + 6.5, xBed1End + 6.5, xBed2End + 6.5];
+        let lx = xLivingEnd;
+        sDoors.forEach(dx => {
+          const seg = (dx - 4.5) - lx;
+          if (seg > 0.1) interiorWallsGroup.add(makeBox(seg, H_WALL, it, intWallMat, lx + seg / 2, iMidY, zCorrWall));
+          interiorWallsGroup.add(makeBox(9, H_WALL - 26, it, intWallMat, dx, 26 + (H_WALL - 26) / 2, zCorrWall));
+          buildSingleDoorLeaf(interiorWallsGroup, dx - 4.5, 0, zCorrWall, 0.7, 8.6, 25.5, woodMat);
+          lx = dx + 4.5;
+        });
+        interiorWallsGroup.add(makeBox(xWcEnd - lx, H_WALL, it, intWallMat, lx + (xWcEnd - lx) / 2, iMidY, zCorrWall));
+
+        // --- Interior Furniture ---
+        const sofaMat = regMat(new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.6 }));
+        const bed1Mat = regMat(new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.7 }));
+        const bed2Mat = regMat(new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.7 }));
+        const pillowMat = regMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+        const counterMat = regMat(new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.5 }));
+        const ceramicMat = regMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }));
+
+        // Living Room
+        houseGroup.add(makeBox(22, 4, 8, sofaMat, -63, yFloor + 2, -16.5));
+        houseGroup.add(makeBox(22, 8, 2, sofaMat, -63, yFloor + 4, -19.8));
+        houseGroup.add(makeBox(13, 3.2, 6, woodMat, -63, yFloor + 1.6, -7));
+        houseGroup.add(makeBox(15, 4.5, 3, woodMat, -41.5, yFloor + 2.25, -7));
+
+        // Bedroom 1
+        houseGroup.add(makeBox(16, 4.5, 20, bed1Mat, -15, yFloor + 2.25, -10));
+        houseGroup.add(makeBox(12, 1.5, 4, pillowMat, -15, yFloor + 5.2, -17.5));
+        houseGroup.add(makeBox(6, 16, 12, woodMat, -34, yFloor + 8, -14));
+
+        // Bedroom 2
+        houseGroup.add(makeBox(16, 4.5, 20, bed2Mat, 18, yFloor + 2.25, -10));
+        houseGroup.add(makeBox(12, 1.5, 4, pillowMat, 18, yFloor + 5.2, -17.5));
+        houseGroup.add(makeBox(10, 6.5, 5, woodMat, 3, yFloor + 3.25, -18));
+
+        // WC
+        houseGroup.add(makeBox(6, 7, 5, ceramicMat, 35, yFloor + 3.5, -18));
+        houseGroup.add(makeBox(5, 4.5, 7, ceramicMat, 49, yFloor + 2.25, -17));
+
+        // Kitchen & Dining
+        houseGroup.add(makeBox(28, 7.5, 6, counterMat, 76, yFloor + 3.75, -18));
+        houseGroup.add(makeBox(14, 6.5, 9, woodMat, 76, yFloor + 3.25, -2));
+        houseGroup.add(makeBox(3.5, 4, 3.5, woodMat, 71, yFloor + 2, 4));
+        houseGroup.add(makeBox(3.5, 4, 3.5, woodMat, 81, yFloor + 2, 4));
+
+        // --- EXACT GEOMETRIC PITCHED ROOF + WOODEN TRUSSES (ZERO OVERLAP / ZERO MISALIGNMENT!) ---
+        const ovX = 4.5;
+        const ovZ = 5.5;
+        const halfW = W / 2;       // 22.5
+        const halfRoofZ = halfW + ovZ; // 28.0
+        const roofThick = 1.6;
+        // Calculate exact drop at eave overhang using slope H_ROOF / halfW
+        const slopeRatio = H_ROOF / halfW;
+        const eaveDrop = ovZ * slopeRatio; // eave sits cleanly below yRoofBase
+
+        // 1. Extruded Chevron Roof Shell in YZ plane (perfect mitered apex at y = H_ROOF!)
+        const roofShape = new THREE.Shape();
+        roofShape.moveTo(-halfRoofZ, -eaveDrop);
+        roofShape.lineTo(0, H_ROOF);
+        roofShape.lineTo(halfRoofZ, -eaveDrop);
+        roofShape.lineTo(halfRoofZ, -eaveDrop + roofThick);
+        roofShape.lineTo(0, H_ROOF + roofThick);
+        roofShape.lineTo(-halfRoofZ, -eaveDrop + roofThick);
+        roofShape.closePath();
+
+        const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: L + ovX * 2, bevelEnabled: false });
+        roofGeo.rotateY(Math.PI / 2); // Extrusion along +X
+        roofGeo.translate(-L / 2 - ovX, yRoofBase, 0);
+        const roofMesh = new THREE.Mesh(roofGeo, roofTileMat);
+        addEdges(roofMesh);
+        roofGroup.add(roofMesh);
+
+        // 2. Front & Back Gable Triangles (exact fit under the chevron!)
+        const gableShape = new THREE.Shape();
+        gableShape.moveTo(-halfW, 0);
+        gableShape.lineTo(halfW, 0);
+        gableShape.lineTo(0, H_ROOF);
+        gableShape.closePath();
+
+        // Front gable wall (at x0 = -96.8) with decorative vertical battens like Mặt đứng Hình 5.3
+        const frontGableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 1.6, bevelEnabled: false });
+        frontGableGeo.rotateY(Math.PI / 2);
+        frontGableGeo.translate(x0, yRoofBase, 0);
+        const frontGable = new THREE.Mesh(frontGableGeo, gableMat);
+        addEdges(frontGable);
+        roofGroup.add(frontGable);
+
+        // Vertical battens on front gable matching Hình 5.3 Mặt đứng
+        [-15, -7.5, 0, 7.5, 15].forEach(bz => {
+          const bh = H_ROOF * (1 - Math.abs(bz) / halfW);
+          if (bh > 1) {
+            roofGroup.add(makeBox(0.6, bh, 0.7, trussWoodMat, x0 - 0.3, yRoofBase + bh / 2, bz, false));
+          }
+        });
+
+        // Back gable wall (at xBackWall - 1.6)
+        const backGableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 1.6, bevelEnabled: false });
+        backGableGeo.rotateY(Math.PI / 2);
+        backGableGeo.translate(xBackWall - 1.6, yRoofBase, 0);
+        const backGable = new THREE.Mesh(backGableGeo, gableMat);
+        addEdges(backGable);
+        roofGroup.add(backGable);
+
+        // 3. Wooden Trusses (Vì kèo gỗ) at structural axes so Section 1-1 shows authentic timber framing!
+        [-60, -24, 12, 48, 76].forEach(tx => {
+          // Tie beam (Quá giang)
+          roofGroup.add(makeBox(1.4, 1.4, W, trussWoodMat, tx, yRoofBase + 0.7, 0));
+          // King post (Trụ đứng)
+          roofGroup.add(makeBox(1.4, H_ROOF - 1.5, 1.4, trussWoodMat, tx, yRoofBase + (H_ROOF - 1.5) / 2, 0));
+          // Left & right struts
+          const strutLen = Math.hypot(halfW * 0.5, H_ROOF * 0.5);
+          const s1 = makeBox(1.2, 1.2, strutLen, trussWoodMat, tx, yRoofBase + H_ROOF * 0.25, -halfW * 0.25, false);
+          s1.rotation.x = Math.atan2(H_ROOF, halfW);
+          roofGroup.add(s1);
+          const s2 = makeBox(1.2, 1.2, strutLen, trussWoodMat, tx, yRoofBase + H_ROOF * 0.25, halfW * 0.25, false);
+          s2.rotation.x = -Math.atan2(H_ROOF, halfW);
+          roofGroup.add(s2);
+        });
+
+        // --- Room Labels ---
+        [
+          { name: 'PHÒNG KHÁCH', x: -63, z: -7 },
+          { name: 'PHÒNG NGỦ 1', x: -21, z: -7 },
+          { name: 'PHÒNG NGỦ 2', x: 13, z: -7 },
+          { name: 'NHÀ VỆ SINH', x: 42.3, z: -7 },
+          { name: 'PHÒNG BẾP, ĂN', x: 75.8, z: -7 },
+          { name: 'HÀNH LANG', x: 10, z: 15.8 }
+        ].forEach(r => {
+          const tag = makeRoomTag(r.name);
+          tag.position.set(r.x, yFloor + 16, r.z);
+          roomLabelsGroup.add(tag);
+        });
+
+        // --- TCVN Dimensions (19360, 4500, 6350, 3700, 2200) ---
+        add3DDim(new THREE.Vector3(-L / 2, 0, W / 2), new THREE.Vector3(L / 2, 0, W / 2), new THREE.Vector3(0, 0, 14), '19360');
+        add3DDim(new THREE.Vector3(-L / 2, 0, -W / 2), new THREE.Vector3(-L / 2, 0, W / 2), new THREE.Vector3(-14, 0, 0), '4500');
+        add3DDim(new THREE.Vector3(L / 2, 0, -W / 2), new THREE.Vector3(L / 2, yRoofBase + H_ROOF, -W / 2), new THREE.Vector3(16, 0, 0), '6350', new THREE.Vector3(5, 0, 0));
+        add3DDim(new THREE.Vector3(L / 2, yFloor, W / 2), new THREE.Vector3(L / 2, yRoofBase, W / 2), new THREE.Vector3(12, 0, 0), '3700', new THREE.Vector3(4.5, 0, 0));
+        add3DDim(new THREE.Vector3(L / 2, yRoofBase, W / 2), new THREE.Vector3(L / 2, yRoofBase + H_ROOF, W / 2), new THREE.Vector3(12, 0, 0), '2200', new THREE.Vector3(4.5, 0, 0));
+      }
+
+      // ==========================================
+      // 4. BUILD MODEL 2: NHÀ MÁI BẰNG (HÌNH 5.4 SGK, TRANG 31)
+      // Dimensions: 144.0 x 70.0 x 42.0 (Plinth 6.0, Wall 30.0, Parapet/Slab 6.0)
+      // ==========================================
+      function buildFlatHouse() {
+        clearAllHouse();
+        const L = 144.0;
+        const W = 70.0;
+        const H_PLINTH = 6.0;
+        const H_WALL = 30.0;
+        const H_PARAPET = 6.0;
+        const yFloor = H_PLINTH;
+        const yRoofBase = yFloor + H_WALL; // 36.0
+        currentFloorY = yFloor;
+
+        // X coords along L=144.0 from -72.0 to +72.0:
+        // Left to right: Bed2 (30) | Bed1 (30) | WC (22) | Living+Kitchen (62)
+        // Bottom corridor has porch steps recessed 20.0 from right edge (+52.0 to +72.0)
+        const x0 = -L / 2;            // -72.0
+        const xBed2End = x0 + 30.0;   // -42.0
+        const xBed1End = xBed2End + 30.0; // -12.0
+        const xWcEnd = xBed1End + 22.0;   // +10.0
+        const xPorchStart = L / 2 - 20.0; // +52.0
+        const xRight = L / 2;         // +72.0
+
+        // Z coords along W=70.0: -35.0 (back) to +35.0 (corridor side)
+        const zBack = -W / 2;         // -35.0
+        const zCorrWall = zBack + 48.0; // +13.0 (Rooms depth = 48.0, Corridor = 22.0)
+        const zFront = W / 2;         // +35.0
+
+        // Section 1-1 cuts through WC (x = -1.0), arrow points LEFT (-X) -> keep X <= -1.0
+        currentSectionX = -1.0;
+        activeClipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), currentSectionX);
+
+        // --- Environment ---
+        const lawn = new THREE.Mesh(new THREE.BoxGeometry(270, 2, 180), new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.9 }));
+        lawn.position.set(0, -1, 0);
+        envGroup.add(lawn);
+
+        const walkway = new THREE.Mesh(new THREE.BoxGeometry(45, 0.4, 24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 }));
+        walkway.position.set(xRight + 20, 0.2, 24);
+        envGroup.add(walkway);
+
+        envGroup.add(makeTree(-98, -46, 1.1));
+        envGroup.add(makeTree(-96, 48, 0.95));
+        envGroup.add(makeTree(98, -44, 1.05));
+        envGroup.add(makeTree(98, 48, 0.9));
+
+        // --- Materials ---
+        const plinthMat = regMat(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+        const floorTileMat = regMat(new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }));
+        const corrTileMat = regMat(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }));
+        const wcTileMat = regMat(new THREE.MeshStandardMaterial({ color: 0xcffafe, roughness: 0.5 }));
+        const extWallMat = regMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65, transparent: true, opacity: 1.0 }), true);
+        const intWallMat = regMat(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 }));
+        const woodMat = regMat(new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.55 }));
+        const glassMat = regMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.15 }));
+        const flatRoofMat = regMat(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 }));
+        const parapetMat = regMat(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }));
+
+        // --- Plinth, Steps & Floors ---
+        houseGroup.add(makeBox(L, H_PLINTH, W, plinthMat, 0, H_PLINTH / 2, 0));
+        // Entrance steps at right-front porch (+52 to +72, z in [+13, +35])
+        houseGroup.add(makeBox(6, 2.0, 20, plinthMat, xRight + 3, 1.0, 24));
+        houseGroup.add(makeBox(3.5, 4.0, 20, plinthMat, xRight + 1.75, 2.0, 24));
+
+        houseGroup.add(makeBox(L - 2, 0.4, 48.0, floorTileMat, 0, yFloor + 0.2, (zBack + zCorrWall) / 2, false));
+        houseGroup.add(makeBox(L - 2, 0.4, 22.0, corrTileMat, 0, yFloor + 0.2, (zCorrWall + zFront) / 2, false));
+        houseGroup.add(makeBox(22.0, 0.45, 48.0, wcTileMat, (xBed1End + xWcEnd) / 2, yFloor + 0.23, (zBack + zCorrWall) / 2, false));
+
+        const wt = 1.8;
+        const yWallMid = yFloor + H_WALL / 2;
+
+        // --- Exterior Walls ---
+        // 1. Right Facade ("Mặt đứng" Hình 5.4: Large 4-pane window on Living/Kitchen at xRight, and recessed double door at xPorchStart!)
+        // Living/Kitchen right wall (z in [-35, +13]) with 4-pane window (w=24, h=14)
+        houseGroup.add(makeBox(wt, H_WALL, 12, extWallMat, xRight - wt / 2, yWallMid, zBack + 6));
+        houseGroup.add(makeBox(wt, 10, 24, extWallMat, xRight - wt / 2, yFloor + 5, -11));
+        houseGroup.add(makeBox(wt, H_WALL - 24, 24, extWallMat, xRight - wt / 2, yFloor + 24 + (H_WALL - 24) / 2, -11));
+        houseGroup.add(makeBox(wt, H_WALL, 12, extWallMat, xRight - wt / 2, yWallMid, zCorrWall - 6));
+        buildWindowUnit(houseGroup, xRight - wt / 2, yFloor + 10 + 7, -11, Math.PI / 2, 24, 14, 4, woodMat, glassMat);
+
+        // Recessed entrance wall at xPorchStart = +52.0 (z in [+13, +35]) with double door 14x24
+        houseGroup.add(makeBox(wt, H_WALL, 4, extWallMat, xPorchStart, yWallMid, zCorrWall + 2));
+        houseGroup.add(makeBox(wt, H_WALL - 24, 14, extWallMat, xPorchStart, yFloor + 24 + (H_WALL - 24) / 2, 24));
+        houseGroup.add(makeBox(wt, H_WALL, 4, extWallMat, xPorchStart, yWallMid, zFront - 2));
+        buildDoubleDoorUnit(houseGroup, xPorchStart, yFloor, 24, -Math.PI / 2, 14, 24, woodMat, glassMat);
+
+        // Corner column at porch (+72, +35)
+        houseGroup.add(makeBox(2.2, H_WALL, 2.2, extWallMat, xRight - 1.1, yWallMid, zFront - 1.1));
+
+        // 2. Front Corridor Exterior Wall (z = +35, from x0 to xPorchStart)
+        houseGroup.add(makeBox(xPorchStart - x0, H_WALL, wt, extWallMat, (x0 + xPorchStart) / 2, yWallMid, zFront - wt / 2));
+
+        // 3. Left End Wall (x = -72, Bed 2 with 1 window)
+        houseGroup.add(makeBox(wt, H_WALL, 24, extWallMat, x0 + wt / 2, yWallMid, zBack + 12));
+        houseGroup.add(makeBox(wt, 10, 14, extWallMat, x0 + wt / 2, yFloor + 5, -4));
+        houseGroup.add(makeBox(wt, H_WALL - 24, 14, extWallMat, x0 + wt / 2, yFloor + 24 + (H_WALL - 24) / 2, -4));
+        houseGroup.add(makeBox(wt, H_WALL, 32, extWallMat, x0 + wt / 2, yWallMid, zFront - 16));
+        buildWindowUnit(houseGroup, x0 + wt / 2, yFloor + 10 + 7, -4, Math.PI / 2, 14, 14, 2, woodMat, glassMat);
+
+        // 4. Back Wall (z = -35, with windows for Bed1, WC, Living/Kitchen)
+        const backWins = [-27, -1, 38];
+        let bx = x0;
+        backWins.forEach(wx => {
+          const seg = (wx - 6) - bx;
+          if (seg > 0.1) houseGroup.add(makeBox(seg, H_WALL, wt, extWallMat, bx + seg / 2, yWallMid, zBack + wt / 2));
+          houseGroup.add(makeBox(12, 10, wt, extWallMat, wx, yFloor + 5, zBack + wt / 2));
+          houseGroup.add(makeBox(12, H_WALL - 24, wt, extWallMat, wx, yFloor + 24 + (H_WALL - 24) / 2, zBack + wt / 2));
+          buildWindowUnit(houseGroup, wx, yFloor + 10 + 7, zBack + wt / 2, 0, 12, 14, 2, woodMat, glassMat);
+          bx = wx + 6;
+        });
+        houseGroup.add(makeBox(xRight - bx, H_WALL, wt, extWallMat, bx + (xRight - bx) / 2, yWallMid, zBack + wt / 2));
+
+        // --- Interior Partitions (inside interiorWallsGroup) ---
+        interiorWallsGroup.position.set(0, yFloor, 0);
+        const it = 1.2;
+        const iMidY = H_WALL / 2;
+
+        // Bed 2 right wall (x = -42, full width W=70, with door into corridor at z=+24)
+        interiorWallsGroup.add(makeBox(it, H_WALL, 52, intWallMat, xBed2End, iMidY, zBack + 26));
+        interiorWallsGroup.add(makeBox(it, H_WALL - 22, 9, intWallMat, xBed2End, 22 + (H_WALL - 22) / 2, 21.5));
+        interiorWallsGroup.add(makeBox(it, H_WALL, 9, intWallMat, xBed2End, iMidY, zFront - 4.5));
+        buildSingleDoorLeaf(interiorWallsGroup, xBed2End, 0, 17, Math.PI / 2 - 0.65, 8.6, 21.5, woodMat);
+
+        // Bed1/WC and WC/Living partitions
+        interiorWallsGroup.add(makeBox(it, H_WALL, 48.0, intWallMat, xBed1End, iMidY, (zBack + zCorrWall) / 2));
+        interiorWallsGroup.add(makeBox(it, H_WALL, 48.0, intWallMat, xWcEnd, iMidY, (zBack + zCorrWall) / 2));
+
+        // Corridor wall from xBed2End to xWcEnd (doors for Bed1 & WC)
+        interiorWallsGroup.add(makeBox(18, H_WALL, it, intWallMat, xBed2End + 9, iMidY, zCorrWall));
+        interiorWallsGroup.add(makeBox(9, H_WALL - 22, it, intWallMat, xBed1End - 7.5, 22 + (H_WALL - 22) / 2, zCorrWall));
+        buildSingleDoorLeaf(interiorWallsGroup, xBed1End - 12, 0, zCorrWall, 0.7, 8.5, 21.5, woodMat);
+        interiorWallsGroup.add(makeBox(3, H_WALL, it, intWallMat, xBed1End - 1.5, iMidY, zCorrWall));
+        interiorWallsGroup.add(makeBox(9, H_WALL - 22, it, intWallMat, xBed1End + 6.5, 22 + (H_WALL - 22) / 2, zCorrWall));
+        buildSingleDoorLeaf(interiorWallsGroup, xBed1End + 2, 0, zCorrWall, 0.7, 8.5, 21.5, woodMat);
+        interiorWallsGroup.add(makeBox(11, H_WALL, it, intWallMat, xWcEnd - 5.5, iMidY, zCorrWall));
+
+        // --- Interior Furniture ---
+        const sofaMat = regMat(new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.6 }));
+        const bed1Mat = regMat(new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.7 }));
+        const bed2Mat = regMat(new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.7 }));
+        const pillowMat = regMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+        const counterMat = regMat(new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.5 }));
+        const ceramicMat = regMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }));
+
+        // Bed 2
+        houseGroup.add(makeBox(18, 4.5, 22, bed2Mat, -57, yFloor + 2.25, -18));
+        houseGroup.add(makeBox(14, 1.5, 4, pillowMat, -57, yFloor + 5.2, -26));
+        houseGroup.add(makeBox(8, 15, 14, woodMat, -66, yFloor + 7.5, 16));
+
+        // Bed 1
+        houseGroup.add(makeBox(18, 4.5, 22, bed1Mat, -27, yFloor + 2.25, -18));
+        houseGroup.add(makeBox(14, 1.5, 4, pillowMat, -27, yFloor + 5.2, -26));
+
+        // WC
+        houseGroup.add(makeBox(6, 7, 5, ceramicMat, -6, yFloor + 3.5, -28));
+        houseGroup.add(makeBox(5, 4.5, 7, ceramicMat, 4, yFloor + 2.25, -27));
+
+        // Living + Kitchen (x in [+10, +72], z in [-35, +13])
+        houseGroup.add(makeBox(24, 4, 9, sofaMat, 46, yFloor + 2, -26));
+        houseGroup.add(makeBox(14, 3.2, 7, woodMat, 46, yFloor + 1.6, -13));
+        houseGroup.add(makeBox(18, 7.5, 6, counterMat, 22, yFloor + 3.75, -29));
+        houseGroup.add(makeBox(14, 6.5, 9, woodMat, 24, yFloor + 3.25, -8));
+
+        // --- Flat Roof Slab + Parapet Wall (Mái bằng & sê-nô cao 600mm = 6.0) ---
+        roofGroup.add(makeBox(L + 2, 1.8, W + 2, flatRoofMat, 0, yRoofBase + 0.9, 0));
+        // Parapet walls around perimeter (height 6.0)
+        roofGroup.add(makeBox(L + 2, H_PARAPET, 1.6, parapetMat, 0, yRoofBase + H_PARAPET / 2, -W / 2 - 0.2));
+        roofGroup.add(makeBox(L + 2, H_PARAPET, 1.6, parapetMat, 0, yRoofBase + H_PARAPET / 2, W / 2 + 0.2));
+        roofGroup.add(makeBox(1.6, H_PARAPET, W + 2, parapetMat, -L / 2 - 0.2, yRoofBase + H_PARAPET / 2, 0));
+        roofGroup.add(makeBox(1.6, H_PARAPET, W + 2, parapetMat, L / 2 + 0.2, yRoofBase + H_PARAPET / 2, 0));
+
+        // --- Room Labels ---
+        [
+          { name: 'PHÒNG NGỦ 2', x: -57, z: 0 },
+          { name: 'PHÒNG NGỦ 1', x: -27, z: -11 },
+          { name: 'NHÀ VỆ SINH', x: -1, z: -11 },
+          { name: 'PHÒNG KHÁCH, BẾP', x: 41, z: -11 },
+          { name: 'HÀNH LANG', x: 5, z: 24 }
+        ].forEach(r => {
+          const tag = makeRoomTag(r.name);
+          tag.position.set(r.x, yFloor + 16, r.z);
+          roomLabelsGroup.add(tag);
+        });
+
+        // --- TCVN Dimensions (14400, 7000, 4200, 3000, 600) ---
+        add3DDim(new THREE.Vector3(-L / 2, 0, W / 2), new THREE.Vector3(L / 2, 0, W / 2), new THREE.Vector3(0, 0, 14), '14400');
+        add3DDim(new THREE.Vector3(L / 2, 0, -W / 2), new THREE.Vector3(L / 2, 0, W / 2), new THREE.Vector3(16, 0, 0), '7000');
+        add3DDim(new THREE.Vector3(-L / 2, 0, -W / 2), new THREE.Vector3(-L / 2, yRoofBase + H_PARAPET, -W / 2), new THREE.Vector3(-14, 0, 0), '4200', new THREE.Vector3(-4.5, 0, 0));
+      }
+
+      // ==========================================
+      // 5. TABLE 5.2 MODAL CONTENT
+      // ==========================================
+      const MODAL_CONTENT = {
+        pitched: {
+          title: 'KẾT QUẢ ĐỌC BẢN VẼ NHÀ MỘT TẦNG (HÌNH 5.3 & BẢNG 5.2)',
+          html: `
+            <table class="w-full border-collapse border border-slate-300">
+              <thead class="bg-sky-50 font-bold text-slate-800">
+                <tr><th class="border border-slate-300 p-2 w-1/4">Trình tự đọc</th><th class="border border-slate-300 p-2">Kết quả đọc bản vẽ nhà một tầng (Hình 5.3)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="border border-slate-300 p-2 font-bold">1. Khung tên</td><td class="border border-slate-300 p-2">Tên gọi: <strong>Nhà một tầng</strong> • Tỉ lệ: <strong>1 : 100</strong></td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold">2. Hình biểu diễn</td><td class="border border-slate-300 p-2"><strong>Mặt đứng</strong>, <strong>Mặt bằng</strong>, <strong>Mặt cắt 1-1</strong></td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold">3. Kích thước</td><td class="border border-slate-300 p-2">
+                  • Kích thước chung: <strong>19 360 × 4 500 × 6 350</strong> (mm)<br/>
+                  • Phòng khách: 5 000 × 4 500 • Phòng bếp, ăn: 4 500 × 4 200<br/>
+                  • Hai phòng ngủ (mỗi phòng): 3 400 × 3 150 • Phòng vệ sinh: 3 150 × 2 500<br/>
+                  • Hành lang: 9 300 × 1 350
+                </td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold">4. Các bộ phận</td><td class="border border-slate-300 p-2">
+                  • <strong>Số phòng:</strong> 1 phòng khách, 2 phòng ngủ, 1 bếp và 1 nhà vệ sinh.<br/>
+                  • <strong>Cửa:</strong> 1 cửa đi 2 cánh, 3 cửa đi 1 cánh, 4 cửa sổ kép • <strong>Khác:</strong> Hành lang.
+                </td></tr>
+              </tbody>
+            </table>`
+        },
+        flat: {
+          title: 'KẾT QUẢ ĐỌC BẢN VẼ NHÀ MÁI BẰNG (HÌNH 5.4 - THỰC HÀNH TR.31)',
+          html: `
+            <table class="w-full border-collapse border border-slate-300">
+              <thead class="bg-sky-50 font-bold text-slate-800">
+                <tr><th class="border border-slate-300 p-2 w-1/4">Trình tự đọc</th><th class="border border-slate-300 p-2">Kết quả đọc bản vẽ nhà mái bằng (Hình 5.4)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="border border-slate-300 p-2 font-bold">1. Khung tên</td><td class="border border-slate-300 p-2">Tên gọi: <strong>Nhà mái bằng</strong> • Tỉ lệ: <strong>1 : 100</strong></td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold">2. Hình biểu diễn</td><td class="border border-slate-300 p-2"><strong>Mặt đứng</strong>, <strong>Mặt bằng</strong>, <strong>Mặt cắt 1-1</strong></td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold">3. Kích thước</td><td class="border border-slate-300 p-2">
+                  • Kích thước chung: <strong>14 400 × 7 000 × 4 200</strong> (mm)<br/>
+                  • Chiều cao nền móng: 600 • Tường thông thủy: 3 000 • Tường chắn mái: 600<br/>
+                  • Phòng ngủ 2: 3 000 × 7 000 • Phòng ngủ 1: 3 000 × 4 800<br/>
+                  • Nhà vệ sinh: 2 200 × 4 800 • Phòng khách, bếp: 6 200 × 4 800 • Hành lang rộng: 2 200
+                </td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold">4. Các bộ phận</td><td class="border border-slate-300 p-2">
+                  • <strong>Số phòng:</strong> 1 phòng khách kết hợp bếp, 2 phòng ngủ, 1 nhà vệ sinh và hành lang.<br/>
+                  • <strong>Cửa:</strong> 1 cửa đi 2 cánh, 3 cửa đi 1 cánh, 5 cửa sổ (gồm cửa sổ lớn mặt đứng).
+                </td></tr>
+              </tbody>
+            </table>`
+        }
+      };
+
+      // Initialize Model 1
+      buildPitchedHouse();
+
+      // ==========================================
+      // 6. INTERACTIVE CONTROLS & STATE LOGIC
+      // ==========================================
+      let isRoofOpen = false;
+      let roofLiftProgress = 0;
+      let isMovableWall = false;
+      let wallLowerProgress = 0;
+      let isSectionActive = false;
+      let showRoomLabels = true;
+      let showDims = true;
+
+      let camAnimating = false;
+      const targetCamPos = new THREE.Vector3().copy(defaultCamPitched);
+      const targetLookAt = new THREE.Vector3(0, 18, 0);
+      const viewStatus = document.getElementById('view-status');
+
+      function smoothMoveCamera(pos, look) {
+        targetCamPos.copy(pos);
+        targetLookAt.copy(look);
+        camAnimating = true;
+      }
+
+      const btnRoof = document.getElementById('btn-roof');
+      const roofBadge = document.getElementById('roof-badge');
+      function setRoofOpen(open) {
+        isRoofOpen = open;
+        btnRoof.classList.toggle('btn-amber-active', isRoofOpen);
+        roofBadge.textContent = isRoofOpen ? 'Đang mở' : 'Đang đóng';
+        roofBadge.className = isRoofOpen
+          ? 'text-xs px-2 py-0.5 rounded bg-white/25 text-white'
+          : 'text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700';
+      }
+      btnRoof.addEventListener('click', () => {
+        setRoofOpen(!isRoofOpen);
+        viewStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span><span>${isRoofOpen ? 'Đã mở phần mái để quan sát không gian bên trong' : 'Đã đóng mái hoàn chỉnh'}</span>`;
+      });
+
+      const btnWall = document.getElementById('btn-movable-wall');
+      const wallBadge = document.getElementById('wall-badge');
+      function setMovableWall(active) {
+        isMovableWall = active;
+        btnWall.classList.toggle('btn-active', isMovableWall);
+        wallBadge.textContent = isMovableWall ? 'Đang bật' : 'Tắt';
+        wallBadge.className = isMovableWall
+          ? 'text-xs px-2 py-0.5 rounded bg-white/25 text-white'
+          : 'text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700';
+
+        exteriorWallMats.forEach(m => {
+          m.opacity = isMovableWall ? 0.20 : 1.0;
+          m.depthWrite = !isMovableWall;
+        });
+      }
+      btnWall.addEventListener('click', () => {
+        setMovableWall(!isMovableWall);
+        viewStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span><span>${isMovableWall ? 'Tường di động: Làm mờ 80% tường bao & hạ thấp vách ngăn trong' : 'Đã khôi phục tường bao và vách ngăn nguyên vẹn'}</span>`;
+      });
+
+      const btnSection = document.getElementById('btn-section');
+      const secBadge = document.getElementById('sec-badge');
+      function setSectionActive(active) {
+        isSectionActive = active;
+        btnSection.classList.toggle('btn-rose-active', isSectionActive);
+        secBadge.textContent = isSectionActive ? 'Đang cắt' : 'Tắt';
+        secBadge.className = isSectionActive
+          ? 'text-xs px-2 py-0.5 rounded bg-white/25 text-white'
+          : 'text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700';
+
+        allClippableMats.forEach(m => {
+          m.clippingPlanes = isSectionActive ? [activeClipPlane] : [];
+        });
+      }
+      btnSection.addEventListener('click', () => {
+        setSectionActive(!isSectionActive);
+        viewStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span><span>${isSectionActive ? 'Mặt cắt 1-1: Đã cắt đôi ngôi nhà lộ rõ kết cấu bên trong' : 'Đã tắt mặt phẳng cắt 1-1'}</span>`;
+      });
+
+      // Switch House Model (H.5.3 vs H.5.4)
+      const houseBtns = document.querySelectorAll('.house-btn');
+      houseBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          houseBtns.forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          currentHouse = btn.dataset.house;
+          setRoofOpen(false);
+          setMovableWall(false);
+          setSectionActive(false);
+
+          if (currentHouse === 'pitched') {
+            buildPitchedHouse();
+            document.getElementById('main-sub').textContent = 'Nhà một tầng mái dốc (19360×4500×6350) • Kéo chuột trái xoay 360°, lăn chuột thu/phóng';
+            document.getElementById('dim-badge').textContent = 'Tỉ lệ 1:100 • 19360 × 4500 × 6350';
+            smoothMoveCamera(defaultCamPitched, new THREE.Vector3(0, 18, 0));
+          } else {
+            buildFlatHouse();
+            document.getElementById('main-sub').textContent = 'Nhà mái bằng (14400×7000×4200) • Thực hành Hình 5.4 trang 31';
+            document.getElementById('dim-badge').textContent = 'Tỉ lệ 1:100 • 14400 × 7000 × 4200';
+            smoothMoveCamera(defaultCamFlat, new THREE.Vector3(0, 14, 0));
+          }
+
+          roomLabelsGroup.visible = showRoomLabels;
+          dimsGroup.visible = showDims;
+          viewBtns.forEach(b => b.classList.remove('btn-active'));
+          document.querySelector('[data-view="iso"]').classList.add('btn-active');
+        });
+      });
+
+      // Camera View Buttons
+      const viewBtns = document.querySelectorAll('.view-btn');
+      viewBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          viewBtns.forEach(b => b.classList.remove('btn-active'));
+          btn.classList.add('btn-active');
+          const v = btn.dataset.view;
+
+          if (v === 'iso') {
+            setSectionActive(false);
+            smoothMoveCamera(currentHouse === 'pitched' ? defaultCamPitched : defaultCamFlat, new THREE.Vector3(0, 16, 0));
+            viewStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span>Góc nhìn 3D tổng thể ngôi nhà</span>`;
+          } else if (v === 'plan') {
+            setTitleCollapsed(true);
+            setSectionActive(false);
+            setRoofOpen(true);
+            smoothMoveCamera(new THREE.Vector3(0, 265, 0.2), new THREE.Vector3(0, 4, 0));
+            viewStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span><span>Hình biểu diễn MẶT BẰNG (Cắt bỏ phần mái nhìn từ trên xuống)</span>`;
+          } else if (v === 'front') {
+            setTitleCollapsed(true);
+            setSectionActive(false);
+            setRoofOpen(false);
+            if (currentHouse === 'pitched') {
+              smoothMoveCamera(new THREE.Vector3(-240, 32, 0), new THREE.Vector3(0, 30, 0));
+            } else {
+              smoothMoveCamera(new THREE.Vector3(225, 22, 0), new THREE.Vector3(0, 20, 0));
+            }
+            viewStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span>Hình biểu diễn MẶT ĐỨNG (Chính diện mặt tiền ngôi nhà)</span>`;
+          } else if (v === 'sec11') {
+            setTitleCollapsed(true);
+            setRoofOpen(false);
+            setSectionActive(true);
+            // Look from +X toward -X along arrow 1-1!
+            smoothMoveCamera(new THREE.Vector3(currentSectionX + 160, 28, 0), new THREE.Vector3(currentSectionX, 26, 0));
+            viewStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span><span>Hình biểu diễn MẶT CẮT 1-1 (Thể hiện chiều cao tường, cửa và kết cấu mái)</span>`;
+          }
+        });
+      });
+
+      // Toggle Room Labels & Dimensions
+      const btnRoomLabels = document.getElementById('btn-room-labels');
+      btnRoomLabels.addEventListener('click', () => {
+        showRoomLabels = !showRoomLabels;
+        roomLabelsGroup.visible = showRoomLabels;
+        btnRoomLabels.textContent = showRoomLabels ? '🏷️ Tên phòng: BẬT' : '🚫 Tên phòng: TẮT';
+        btnRoomLabels.classList.toggle('opacity-60', !showRoomLabels);
+      });
+
+      const btnDims = document.getElementById('btn-dims');
+      btnDims.addEventListener('click', () => {
+        showDims = !showDims;
+        dimsGroup.visible = showDims;
+        btnDims.textContent = showDims ? '📏 Kích thước: BẬT' : '🚫 Kích thước: TẮT';
+        btnDims.classList.toggle('opacity-60', !showDims);
+      });
+
+      // Table 5.2 Modal
+      const infoModal = document.getElementById('info-modal');
+      document.getElementById('btn-open-table').addEventListener('click', () => {
+        const meta = MODAL_CONTENT[currentHouse];
+        document.getElementById('modal-title').textContent = meta.title;
+        document.getElementById('modal-body').innerHTML = meta.html;
+        infoModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-modal').addEventListener('click', () => infoModal.classList.add('hidden'));
+      infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.add('hidden'); });
+
+      // Fullscreen
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const fsText = document.getElementById('fs-text');
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      });
+      document.addEventListener('fullscreenchange', () => {
+        fsText.textContent = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = mount.clientWidth / mount.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(mount.clientWidth, mount.clientHeight);
+      });
+
+      // ==========================================
+      // 7. MAIN RENDER LOOP
+      // ==========================================
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // Smooth roof lifting animation
+        const targetLift = isRoofOpen ? 1 : 0;
+        roofLiftProgress += (targetLift - roofLiftProgress) * 0.08;
+        roofGroup.position.y = roofLiftProgress * 55;
+        roofGroup.visible = roofLiftProgress < 0.92;
+
+        // Smooth interior partition wall lowering when Movable Wall is active
+        const targetLower = isMovableWall ? 1 : 0;
+        wallLowerProgress += (targetLower - wallLowerProgress) * 0.1;
+        interiorWallsGroup.scale.y = 1 - wallLowerProgress * 0.65; // lowers to 35% height cleanly from floor
+
+        if (camAnimating) {
+          camera.position.lerp(targetCamPos, 0.08);
+          controls.target.lerp(targetLookAt, 0.08);
+          if (camera.position.distanceTo(targetCamPos) < 0.8 && controls.target.distanceTo(targetLookAt) < 0.8) {
+            camAnimating = false;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    });
+  </script>
+</body>
+</html>

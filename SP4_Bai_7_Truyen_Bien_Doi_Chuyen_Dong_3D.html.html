@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô Phỏng 3D Động Học: Bài 7 Truyền Và Biến Đổi Chuyển Động - Công Nghệ 8 KNTT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Be Vietnam Pro', sans-serif; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f1f5f9; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .tab-active {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+      color: #ffffff !important;
+      border-color: #0369a1 !important;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+
+    .btn-active {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+      color: #ffffff !important;
+      border-color: #0369a1 !important;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.3);
+    }
+
+    .btn-amber-active {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+      color: #ffffff !important;
+      border-color: #b45309 !important;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-emerald-active {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+      color: #ffffff !important;
+      border-color: #047857 !important;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.3);
+    }
+
+    #canvas-container {
+      background: radial-gradient(circle at 45% 45%, #ffffff 0%, #e2e8f0 100%);
+    }
+  </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen w-screen select-none">
+
+  <!-- LEFT 75%: 3D KINEMATICS VIEWPORT -->
+  <div id="canvas-container" class="relative w-full md:w-3/4 h-3/5 md:h-full overflow-hidden">
+
+    <!-- Top Floating Title Badge with Collapsible Toggle -->
+    <div id="title-card" class="absolute top-3 left-3 z-10 bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl transition-all duration-300 max-w-lg">
+      <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-600 animate-pulse shrink-0"></span>
+          <span id="compact-title" class="hidden font-extrabold text-sm text-slate-800 truncate">
+            Bài 7: Truyền & biến đổi chuyển động
+          </span>
+          <span id="full-kicker" class="text-xs font-bold uppercase tracking-wider text-sky-700 truncate">
+            Công Nghệ 8 • Kết Nối Tri Thức Với Cuộc Sống
+          </span>
+        </div>
+
+        <button id="btn-toggle-title" title="Thu gọn / Mở rộng bảng tiêu đề"
+          class="flex items-center gap-1 bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 font-bold text-xs px-2.5 py-1 rounded-lg border border-slate-200 transition cursor-pointer shrink-0">
+          <svg id="icon-chevron" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+          <span id="toggle-title-text">Thu gọn</span>
+        </button>
+      </div>
+
+      <div id="title-card-body" class="px-4 pb-3 pt-0.5 border-t border-slate-100">
+        <h1 class="text-lg md:text-xl font-extrabold text-slate-800 leading-tight">
+          BÀI 7: TRUYỀN VÀ BIẾN ĐỔI CHUYỂN ĐỘNG
+        </h1>
+        <p class="text-xs text-slate-600 mt-1 font-medium leading-snug">
+          Kéo chuột trái xoay 360° • Lăn chuột thu/phóng • Bấm vào từng chi tiết để xem Khớp nối
+        </p>
+      </div>
+    </div>
+
+    <!-- Top Right Fullscreen Button -->
+    <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+      <button id="btn-fullscreen" title="Phóng to toàn màn hình trình chiếu"
+        class="flex items-center gap-2 bg-white/95 hover:bg-sky-50 text-slate-800 font-bold text-xs md:text-sm px-3.5 py-2.5 rounded-xl shadow-md border border-slate-200 transition active:scale-95 cursor-pointer">
+        <svg class="w-5 h-5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span id="fs-text">Toàn màn hình</span>
+      </button>
+    </div>
+
+    <!-- Raycasting Clicked Part Info Card -->
+    <div id="part-info-card" class="hidden absolute bottom-20 left-3 z-20 bg-white/95 backdrop-blur-md border-2 border-sky-500 shadow-2xl rounded-2xl p-4 w-80 md:w-96 transition-all">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span id="part-color-dot" class="w-4 h-4 rounded-full border border-slate-800 inline-block"></span>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">Chú thích chi tiết (SGK Công nghệ 8)</span>
+        </div>
+        <button id="btn-close-part" class="text-slate-400 hover:text-rose-600 font-extrabold text-base leading-none cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-1.5 text-xs md:text-sm text-slate-700">
+        <div class="flex justify-between"><span class="text-slate-500 font-medium">Kí hiệu / Số thứ tự:</span> <span id="pi-stt" class="font-extrabold text-slate-900">1</span></div>
+        <div class="flex justify-between"><span class="text-slate-500 font-medium">Tên gọi bộ phận:</span> <span id="pi-name" class="font-extrabold text-sky-800">Bánh dẫn</span></div>
+        <div class="flex justify-between"><span class="text-slate-500 font-medium">Loại khớp nối:</span> <span id="pi-joint" class="font-extrabold text-rose-700">Khớp quay</span></div>
+        <div class="pt-1 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
+          <span class="font-bold text-slate-800">Nguyên lý & Chuyển động:</span> <span id="pi-desc"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Formula & Real-time Kinematics Status Bar -->
+    <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-xl px-4 py-2.5 text-xs md:text-sm pointer-events-none">
+      <div id="kinematics-status" class="font-bold text-slate-800 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+        <span>Truyền động đai thẳng: Bánh dẫn (1) và Bánh bị dẫn (2) quay CÙNG CHIỀU</span>
+      </div>
+      <div id="formula-badge" class="font-extrabold text-sky-800 bg-sky-100 border border-sky-200 px-3 py-1 rounded-lg">
+        Tỉ số truyền: i = n₁ / n₂ = D₂ / D₁ = 50 / 100 = 0,5
+      </div>
+    </div>
+
+    <!-- Three.js Canvas Mount -->
+    <div id="webgl-mount" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+  </div>
+
+  <!-- RIGHT 25%: TEACHER CONTROL PANEL -->
+  <div class="w-full md:w-1/4 h-2/5 md:h-full bg-white border-t md:border-t-0 md:border-l border-slate-200 shadow-xl flex flex-col justify-between overflow-y-auto p-4 md:p-5 gap-3.5 z-20">
+
+    <div class="space-y-4">
+      <!-- GROUP 1: 4 TABS CƠ CẤU TRONG BÀI 7 -->
+      <section>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-sky-100 text-sky-700 font-extrabold text-sm">1</span>
+          <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Chọn cơ cấu (Bài 7 SGK)</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-tab="belt" class="tab-btn tab-active px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-bold text-xs text-slate-700 transition cursor-pointer text-left">
+            <span class="block text-[11px] opacity-80">Tab 1 • Hình 7.2</span>
+            Truyền động đai
+          </button>
+          <button data-tab="gear" class="tab-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-bold text-xs text-slate-700 transition cursor-pointer text-left">
+            <span class="block text-[11px] opacity-80">Tab 2 • Hình 7.3a</span>
+            Truyền bánh răng
+          </button>
+          <button data-tab="slider" class="tab-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-bold text-xs text-slate-700 transition cursor-pointer text-left">
+            <span class="block text-[11px] opacity-80">Tab 3 • Hình 7.4</span>
+            Tay quay con trượt
+          </button>
+          <button data-tab="rocker" class="tab-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-bold text-xs text-slate-700 transition cursor-pointer text-left">
+            <span class="block text-[11px] opacity-80">Tab 4 • Hình 7.5</span>
+            Tay quay thanh lắc
+          </button>
+        </div>
+
+        <!-- Dynamic Tab-Specific Sub-Options -->
+        <div id="tab-subcontrols" class="mt-2.5 bg-sky-50/80 border border-sky-200 rounded-xl p-2.5 space-y-2">
+          <!-- Populated dynamically per tab -->
+        </div>
+      </section>
+
+      <hr class="border-slate-200" />
+
+      <!-- GROUP 2: ĐIỀU KHIỂN ĐỘNG HỌC -->
+      <section>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold text-sm">2</span>
+          <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Điều khiển chuyển động</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-play" class="btn-emerald-active py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white font-extrabold text-xs md:text-sm transition cursor-pointer">
+            ⏸️ Tạm dừng
+          </button>
+          <button id="btn-reverse" class="py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-amber-50 text-slate-800 font-extrabold text-xs md:text-sm transition cursor-pointer">
+            🔄 Đảo chiều
+          </button>
+        </div>
+
+        <!-- Speed Slider -->
+        <div class="mt-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+            <span>Tốc độ quay:</span>
+            <span id="speed-val" class="text-sky-700">1.0x (Chuẩn)</span>
+          </div>
+          <input id="speed-slider" type="range" min="0.2" max="2.5" step="0.1" value="1.0"
+            class="w-full accent-sky-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg" />
+        </div>
+      </section>
+
+      <hr class="border-slate-200" />
+
+      <!-- GROUP 3: BÓC TÁCH CHI TIẾT & GÓC NHÌN -->
+      <section>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-700 font-extrabold text-sm">3</span>
+          <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Bóc tách & Góc nhìn</h2>
+        </div>
+
+        <button id="btn-explode"
+          class="w-full py-2.5 px-3.5 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-amber-50 text-slate-800 font-extrabold text-xs md:text-sm transition cursor-pointer flex items-center justify-between">
+          <span>💥 Bóc tách chi tiết (Exploded View)</span>
+          <span id="explode-badge" class="text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">Tắt</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-1.5 mt-2">
+          <button id="btn-labels"
+            class="py-2 px-2 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 font-bold text-xs hover:bg-sky-100 transition cursor-pointer">
+            🏷️ Nhãn tên: BẬT
+          </button>
+          <button id="btn-cam-toggle"
+            class="py-2 px-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-sky-50 text-slate-800 font-bold text-xs transition cursor-pointer">
+            🎥 Góc nhìn: 3D
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Pedagogical Key Takeaway Box -->
+    <div id="sgk-note" class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-slate-700 leading-relaxed">
+      <strong class="text-amber-900">Ghi nhớ (SGK Tr.38):</strong>
+      Truyền động đai truyền chuyển động quay nhờ lực ma sát. Đai thẳng quay <strong>cùng chiều</strong>, đai chéo quay <strong>ngược chiều</strong>.
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      // ==========================================
+      // COLLAPSIBLE TITLE CARD LOGIC
+      // ==========================================
+      let isTitleCollapsed = false;
+      const titleCardBody = document.getElementById('title-card-body');
+      const compactTitle = document.getElementById('compact-title');
+      const fullKicker = document.getElementById('full-kicker');
+      const toggleTitleText = document.getElementById('toggle-title-text');
+      const iconChevron = document.getElementById('icon-chevron');
+      const btnToggleTitle = document.getElementById('btn-toggle-title');
+
+      function setTitleCollapsed(collapsed) {
+        isTitleCollapsed = collapsed;
+        if (isTitleCollapsed) {
+          titleCardBody.classList.add('hidden');
+          compactTitle.classList.remove('hidden');
+          fullKicker.classList.add('hidden');
+          toggleTitleText.textContent = 'Mở rộng';
+          iconChevron.style.transform = 'rotate(180deg)';
+        } else {
+          titleCardBody.classList.remove('hidden');
+          compactTitle.classList.add('hidden');
+          fullKicker.classList.remove('hidden');
+          toggleTitleText.textContent = 'Thu gọn';
+          iconChevron.style.transform = 'rotate(0deg)';
+        }
+      }
+      btnToggleTitle.addEventListener('click', () => setTitleCollapsed(!isTitleCollapsed));
+
+      // ==========================================
+      // 1. THREE.JS SCENE, CAMERA, RENDERER
+      // ==========================================
+      const mount = document.getElementById('webgl-mount');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / mount.clientHeight, 1, 2000);
+      const defaultCamPos = new THREE.Vector3(-45, 42, 165);
+      const defaultTarget = new THREE.Vector3(0, 0, 0);
+      camera.position.copy(defaultCamPos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      mount.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.copy(defaultTarget);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 60;
+      controls.maxDistance = 500;
+
+      controls.addEventListener('start', () => {
+        camAnimating = false;
+        if (!isTitleCollapsed) setTitleCollapsed(true);
+      });
+
+      // Studio Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+      const dir1 = new THREE.DirectionalLight(0xffffff, 0.78);
+      dir1.position.set(-120, 200, 180);
+      scene.add(dir1);
+      const dir2 = new THREE.DirectionalLight(0xe0f2fe, 0.42);
+      dir2.position.set(160, -100, -140);
+      scene.add(dir2);
+
+      // Subtle grid floor
+      const gridHelper = new THREE.GridHelper(220, 22, 0x94a3b8, 0xcbd5e1);
+      gridHelper.position.y = -42;
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.25;
+      scene.add(gridHelper);
+
+      // ==========================================
+      // 2. SHARED HELPERS & SCENE CONTAINERS
+      // ==========================================
+      const mechGroup = new THREE.Group();
+      scene.add(mechGroup);
+
+      let clickableMeshes = [];
+      let allPartMats = [];
+      let labelSprites = [];
+      let explodeTargets = [];
+      let activePartMeta = {};
+      let currentTab = 'belt';
+
+      let beltCrossed = false;
+      let gearHasIdler = false;
+      let sliderVariant = 'schem';
+      let rockerVariant = 'schem';
+
+      let isPlaying = true;
+      let rotDir = 1;
+      let speedMult = 1.0;
+      let isExploded = false;
+      let explodeProgress = 0;
+      let showLabels = true;
+      let isFrontView = false;
+      let crankAngle = 0.6;
+
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x0f172a, linewidth: 2 });
+
+      function addEdges(mesh, threshold = 24) {
+        const edges = new THREE.EdgesGeometry(mesh.geometry, threshold);
+        const line = new THREE.LineSegments(edges, edgeMat);
+        mesh.add(line);
+      }
+
+      function makeMat(hexColor, opacity = 1.0) {
+        const m = new THREE.MeshStandardMaterial({
+          color: hexColor,
+          roughness: 0.35,
+          metalness: 0.15,
+          transparent: opacity < 1.0,
+          opacity: opacity,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1
+        });
+        allPartMats.push(m);
+        return m;
+      }
+
+      function registerPart(mesh, partId) {
+        mesh.userData.partId = partId;
+        clickableMeshes.push(mesh);
+      }
+
+      function registerExplode(obj, offsetVec) {
+        explodeTargets.push({
+          obj: obj,
+          basePos: obj.position.clone(),
+          offset: offsetVec
+        });
+      }
+
+      function makeTagSprite(text, bgColor = '#ffffff', borderColor = '#0f172a', textColor = '#0f172a') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 420;
+        canvas.height = 88;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, 404, 72, 18);
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = borderColor;
+        ctx.stroke();
+
+        ctx.fillStyle = textColor;
+        ctx.font = '800 28px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 210, 45);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+        sp.scale.set(28, 5.8, 1);
+        sp.visible = showLabels;
+        labelSprites.push(sp);
+        return sp;
+      }
+
+      function createCurvedRotationArrow(radius, isCCW = true, zPos = 8) {
+        const g = new THREE.Group();
+        g.position.z = zPos;
+        const startA = isCCW ? Math.PI * 0.2 : Math.PI * 0.8;
+        const endA = isCCW ? Math.PI * 0.8 : Math.PI * 0.2;
+        const curvePts = [];
+        const segs = 24;
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const a = startA + (endA - startA) * t;
+          curvePts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(curvePts);
+        const mat = new THREE.LineBasicMaterial({ color: 0xdc2626, linewidth: 3 });
+        g.add(new THREE.Line(geo, mat));
+
+        const tip = curvePts[curvePts.length - 1];
+        const prev = curvePts[curvePts.length - 2];
+        const dir = new THREE.Vector3().subVectors(tip, prev).normalize();
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(1.4, 3.8, 10),
+          new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+        );
+        cone.position.copy(tip);
+        cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        g.add(cone);
+
+        return g;
+      }
+
+      function createGearGeometry(pitchRadius, teethCount, thickness, boreRadius) {
+        const module = (2 * pitchRadius) / teethCount;
+        const addendum = module * 0.85;
+        const dedendum = module * 1.0;
+        const outerR = pitchRadius + addendum;
+        const rootR = Math.max(boreRadius + 2, pitchRadius - dedendum);
+
+        const shape = new THREE.Shape();
+        const step = (Math.PI * 2) / teethCount;
+
+        for (let i = 0; i < teethCount; i++) {
+          const a0 = i * step;
+          const a1 = a0 + step * 0.18;
+          const a2 = a0 + step * 0.30;
+          const a3 = a0 + step * 0.52;
+          const a4 = a0 + step * 0.64;
+
+          const p0x = Math.cos(a0) * rootR, p0y = Math.sin(a0) * rootR;
+          if (i === 0) shape.moveTo(p0x, p0y);
+          else shape.lineTo(p0x, p0y);
+
+          shape.lineTo(Math.cos(a1) * rootR, Math.sin(a1) * rootR);
+          shape.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+          shape.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+          shape.lineTo(Math.cos(a4) * rootR, Math.sin(a4) * rootR);
+        }
+        shape.closePath();
+
+        if (boreRadius > 0) {
+          const hole = new THREE.Path();
+          hole.absarc(0, 0, boreRadius, 0, Math.PI * 2, true);
+          shape.holes.push(hole);
+        }
+
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 12 });
+        geo.translate(0, 0, -thickness / 2);
+        return geo;
+      }
+
+      function createLinkBar(length, width, thickness, holeR = 1.6) {
+        const shape = new THREE.Shape();
+        const r = width / 2;
+        shape.absarc(0, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+        shape.lineTo(length, -r);
+        shape.absarc(length, 0, r, -Math.PI / 2, Math.PI / 2, false);
+        shape.lineTo(0, r);
+        shape.closePath();
+
+        if (holeR > 0) {
+          const h1 = new THREE.Path();
+          h1.absarc(0, 0, holeR, 0, Math.PI * 2, true);
+          shape.holes.push(h1);
+
+          const h2 = new THREE.Path();
+          h2.absarc(length, 0, holeR, 0, Math.PI * 2, true);
+          shape.holes.push(h2);
+        }
+
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 24 });
+        geo.translate(0, 0, -thickness / 2);
+        return geo;
+      }
+
+      function clearMechanism() {
+        while (mechGroup.children.length > 0) mechGroup.remove(mechGroup.children[0]);
+        clickableMeshes = [];
+        allPartMats = [];
+        labelSprites = [];
+        explodeTargets = [];
+        activePartMeta = {};
+        document.getElementById('part-info-card').classList.add('hidden');
+      }
+
+      let updateCurrentMechanism = () => {};
+
+      // ==========================================
+      // 3. TAB 1: TRUYỀN ĐỘNG ĐAI (HÌNH 7.2 SGK) - FIXED CLOSED 3D BELT LOOPS
+      // ==========================================
+      function buildBeltDrive() {
+        clearMechanism();
+        activePartMeta = {
+          1: { stt: '1', name: 'Bánh dẫn (Đường kính D₁ = 100mm)', joint: 'Khớp quay', color: '#3b82f6', desc: 'Nhận chuyển động quay từ động cơ/tay quay (tốc độ n₁), kéo dây đai chuyển động nhờ lực ma sát.' },
+          2: { stt: '2', name: 'Bánh bị dẫn (Đường kính D₂ = 50mm)', joint: 'Khớp quay', color: '#f97316', desc: 'Nhận chuyển động từ dây đai. Do D₂ = D₁/2 nên n₂ = 2·n₁ (quay nhanh gấp đôi bánh dẫn).' },
+          3: { stt: '3', name: 'Dây đai (Truyền động ma sát)', joint: 'Tiếp xúc ma sát', color: '#334155', desc: 'Mắc căng ôm khít hai bánh đai; mắc thẳng truyền quay cùng chiều, mắc chéo truyền quay ngược chiều.' }
+        };
+
+        const R1 = 22; // D1 = 100
+        const R2 = 11; // D2 = 50
+        const x1 = -28, x2 = 28;
+        const thick = 7;
+        const beltRadiusOffset = 0.85;
+        const bR1 = R1 + beltRadiusOffset;
+        const bR2 = R2 + beltRadiusOffset;
+
+        // Base Stand
+        const baseMat = makeMat(0xe2e8f0);
+        const shaftMat = makeMat(0x64748b);
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(94, 62, 4), baseMat);
+        stand.position.set(0, 0, -10);
+        addEdges(stand);
+        mechGroup.add(stand);
+
+        // Shafts
+        const s1 = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 22, 24), shaftMat);
+        s1.rotation.x = Math.PI / 2;
+        s1.position.set(x1, 0, -2);
+        addEdges(s1);
+        mechGroup.add(s1);
+
+        const s2 = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 22, 24), shaftMat);
+        s2.rotation.x = Math.PI / 2;
+        s2.position.set(x2, 0, -2);
+        addEdges(s2);
+        mechGroup.add(s2);
+
+        // Pulley 1 (Driver - Blue)
+        const gPulley1 = new THREE.Group();
+        gPulley1.position.set(x1, 0, 2);
+        const p1Mat = makeMat(0x3b82f6);
+        const p1Mesh = new THREE.Mesh(new THREE.CylinderGeometry(R1, R1, thick, 48), p1Mat);
+        p1Mesh.rotation.x = Math.PI / 2;
+        addEdges(p1Mesh, 30);
+        registerPart(p1Mesh, 1);
+        gPulley1.add(p1Mesh);
+
+        const mark1 = new THREE.Mesh(new THREE.BoxGeometry(R1 * 0.82, 2.2, thick + 0.6), makeMat(0xffffff));
+        mark1.position.set(R1 * 0.45, 0, 0);
+        registerPart(mark1, 1);
+        gPulley1.add(mark1);
+
+        mechGroup.add(gPulley1);
+        registerExplode(gPulley1, new THREE.Vector3(0, 0, 14));
+
+        // Pulley 2 (Driven - Orange)
+        const gPulley2 = new THREE.Group();
+        gPulley2.position.set(x2, 0, 2);
+        const p2Mat = makeMat(0xf97316);
+        const p2Mesh = new THREE.Mesh(new THREE.CylinderGeometry(R2, R2, thick, 48), p2Mat);
+        p2Mesh.rotation.x = Math.PI / 2;
+        addEdges(p2Mesh, 30);
+        registerPart(p2Mesh, 2);
+        gPulley2.add(p2Mesh);
+
+        const mark2 = new THREE.Mesh(new THREE.BoxGeometry(R2 * 0.82, 2.0, thick + 0.6), makeMat(0xffffff));
+        mark2.position.set(R2 * 0.45, 0, 0);
+        registerPart(mark2, 2);
+        gPulley2.add(mark2);
+
+        mechGroup.add(gPulley2);
+        registerExplode(gPulley2, new THREE.Vector3(0, 0, 24));
+
+        // Helper: Build a clean, closed 3D belt band (Extruded ribbon with thickness)
+        function createClosedBeltRibbon(pts2D, bandWidth, ribbonThick, zCenter) {
+          // pts2D: ordered closed array of {x, y} around the belt loop
+          const g = new THREE.Group();
+          const beltMat = makeMat(0x1e293b);
+
+          // Sample dense smooth points along closed polyline
+          const curve = new THREE.CatmullRomCurve3(
+            pts2D.map(p => new THREE.Vector3(p.x, p.y, 0)),
+            true,
+            'catmullrom',
+            0.12
+          );
+          const sampled = curve.getPoints(160);
+
+          // Build a closed extruded ring shape in XY plane (outer loop minus inner offset loop)
+          const outerShape = new THREE.Shape();
+          sampled.forEach((pt, idx) => {
+            if (idx === 0) outerShape.moveTo(pt.x, pt.y);
+            else outerShape.lineTo(pt.x, pt.y);
+          });
+          outerShape.closePath();
+
+          // Compute centroid to shrink inner hole slightly for crisp belt thickness
+          const center = new THREE.Vector2(0, 0);
+          pts2D.forEach(p => { center.x += p.x; center.y += p.y; });
+          center.divideScalar(pts2D.length);
+
+          const innerPath = new THREE.Path();
+          sampled.forEach((pt, idx) => {
+            const dx = pt.x - center.x;
+            const dy = pt.y - center.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const ix = pt.x - (dx / len) * ribbonThick;
+            const iy = pt.y - (dy / len) * ribbonThick;
+            if (idx === 0) innerPath.moveTo(ix, iy);
+            else innerPath.lineTo(ix, iy);
+          });
+          innerPath.closePath();
+          outerShape.holes.push(innerPath);
+
+          const geo = new THREE.ExtrudeGeometry(outerShape, { depth: bandWidth, bevelEnabled: false });
+          geo.translate(0, 0, -bandWidth / 2);
+          const mesh = new THREE.Mesh(geo, beltMat);
+          mesh.position.z = zCenter;
+          addEdges(mesh, 35);
+          registerPart(mesh, 3);
+          g.add(mesh);
+
+          return g;
+        }
+
+        const beltGroup = new THREE.Group();
+        beltGroup.position.set(0, 0, 2);
+
+        const dx = x2 - x1; // 56
+
+        if (!beltCrossed) {
+          // --- STRAIGHT BELT (Hình 7.2a): Exact outer tangent lines ---
+          // Angle of top tangent line from circle1(x1, bR1) to circle2(x2, bR2)
+          const theta = Math.atan2(bR2 - bR1, dx);
+          const nTop = { x: -Math.sin(theta), y: Math.cos(theta) };
+          const nBot = { x: Math.sin(theta), y: -Math.cos(theta) };
+
+          const p1Top = { x: x1 + nTop.x * bR1, y: nTop.y * bR1 };
+          const p2Top = { x: x2 + nTop.x * bR2, y: nTop.y * bR2 };
+          const p2Bot = { x: x2 + nBot.x * bR2, y: nBot.y * bR2 };
+          const p1Bot = { x: x1 + nBot.x * bR1, y: nBot.y * bR1 };
+
+          // Arc points around Pulley 2 from top tangent angle to bottom tangent angle (right side)
+          const a2Start = Math.atan2(p2Top.y, p2Top.x - x2);
+          const a2End = Math.atan2(p2Bot.y, p2Bot.x - x2);
+          const arc2Pts = [];
+          for (let i = 0; i <= 16; i++) {
+            const t = i / 16;
+            // go clockwise around right side of pulley 2
+            let ang = a2Start - t * ((a2Start - a2End + Math.PI * 2) % (Math.PI * 2));
+            arc2Pts.push({ x: x2 + Math.cos(ang) * bR2, y: Math.sin(ang) * bR2 });
+          }
+
+          // Arc points around Pulley 1 from bottom tangent angle to top tangent angle (left side)
+          const a1Start = Math.atan2(p1Bot.y, p1Bot.x - x1);
+          const a1End = Math.atan2(p1Top.y, p1Top.x - x1);
+          const arc1Pts = [];
+          for (let i = 0; i <= 20; i++) {
+            const t = i / 20;
+            let ang = a1Start + t * ((a1End - a1Start + Math.PI * 2) % (Math.PI * 2));
+            arc1Pts.push({ x: x1 + Math.cos(ang) * bR1, y: Math.sin(ang) * bR1 });
+          }
+
+          const loopPts = [p1Top, p2Top, ...arc2Pts, p2Bot, p1Bot, ...arc1Pts];
+          beltGroup.add(createClosedBeltRibbon(loopPts, thick * 0.78, 1.35, 0));
+        } else {
+          // --- CROSSED BELT (Hình 7.2b): Two clean closed loops crossing smoothly with Z offset ---
+          // Internal tangent angle: sin(alpha) = (bR1 + bR2) / dx
+          const sinAlpha = Math.min(0.85, (bR1 + bR2) / dx);
+          const alpha = Math.asin(sinAlpha);
+
+          // Upper-left to Lower-right strand (z = +0.9)
+          const u1x = x1 - Math.sin(alpha) * bR1, u1y = Math.cos(alpha) * bR1;
+          const u2x = x2 + Math.sin(alpha) * bR2, u2y = -Math.cos(alpha) * bR2;
+
+          // Lower-left to Upper-right strand (z = -0.9)
+          const l1x = x1 - Math.sin(alpha) * bR1, l1y = -Math.cos(alpha) * bR1;
+          const l2x = x2 + Math.sin(alpha) * bR2, l2y = Math.cos(alpha) * bR2;
+
+          // Build Loop A (front plane z = +0.9): top/left arc of P1 -> diagonal to bottom/right of P2 -> right arc of P2 -> back
+          const loopA = [];
+          for (let i = 0; i <= 18; i++) {
+            const a = Math.PI * 0.5 + alpha + (i / 18) * (Math.PI - alpha * 2);
+            loopA.push({ x: x1 + Math.cos(a) * bR1, y: Math.sin(a) * bR1 });
+          }
+          loopA.push({ x: u2x, y: u2y });
+          for (let i = 0; i <= 18; i++) {
+            const a = -Math.PI * 0.5 + alpha + (i / 18) * (Math.PI - alpha * 2);
+            loopA.push({ x: x2 + Math.cos(a) * bR2, y: Math.sin(a) * bR2 });
+          }
+          loopA.push({ x: x1 + Math.cos(Math.PI * 0.5 + alpha) * bR1, y: Math.sin(Math.PI * 0.5 + alpha) * bR1 });
+
+          // Build Loop B (back plane z = -0.9): bottom/left arc of P1 -> diagonal to top/right of P2 -> right arc of P2 -> back
+          const loopB = [];
+          for (let i = 0; i <= 18; i++) {
+            const a = Math.PI * 0.5 - alpha + (i / 18) * (Math.PI - alpha * 2);
+            loopB.push({ x: x1 + Math.cos(a) * bR1, y: -Math.sin(a) * bR1 });
+          }
+          loopB.push({ x: l2x, y: l2y });
+          for (let i = 0; i <= 18; i++) {
+            const a = Math.PI * 0.5 - alpha + (i / 18) * (Math.PI - alpha * 2);
+            loopB.push({ x: x2 + Math.cos(a) * bR2, y: Math.sin(a) * bR2 });
+          }
+          loopB.push({ x: x1 + Math.cos(Math.PI * 0.5 - alpha) * bR1, y: -Math.sin(Math.PI * 0.5 - alpha) * bR1 });
+
+          beltGroup.add(createClosedBeltRibbon(loopA, thick * 0.45, 1.35, 1.1));
+          beltGroup.add(createClosedBeltRibbon(loopB, thick * 0.45, 1.35, -1.1));
+        }
+
+        mechGroup.add(beltGroup);
+        registerExplode(beltGroup, new THREE.Vector3(0, 0, 34));
+
+        // Direction Arrows
+        const dir2 = beltCrossed ? -rotDir : rotDir;
+        const arr1 = createCurvedRotationArrow(R1 + 5, rotDir > 0, 7);
+        arr1.position.set(x1, 0, 7);
+        mechGroup.add(arr1);
+
+        const arr2 = createCurvedRotationArrow(R2 + 5, dir2 > 0, 7);
+        arr2.position.set(x2, 0, 7);
+        mechGroup.add(arr2);
+
+        // Labels
+        const l1 = makeTagSprite('1. Bánh dẫn (D₁)', '#eff6ff', '#1d4ed8', '#1e3a8a');
+        l1.position.set(x1, -R1 - 9, 6);
+        mechGroup.add(l1);
+
+        const l2 = makeTagSprite('2. Bánh bị dẫn (D₂)', '#fff7ed', '#c2410c', '#7c2d12');
+        l2.position.set(x2, -R2 - 14, 6);
+        mechGroup.add(l2);
+
+        const l3 = makeTagSprite('3. Dây đai', '#f8fafc', '#334155', '#0f172a');
+        l3.position.set(0, 23, 6);
+        mechGroup.add(l3);
+
+        updateCurrentMechanism = (dt) => {
+          if (isPlaying) {
+            const w1 = 1.6 * speedMult * rotDir;
+            const w2 = w1 * (R1 / R2) * (beltCrossed ? -1 : 1);
+            gPulley1.rotation.z += w1 * dt;
+            gPulley2.rotation.z += w2 * dt;
+          }
+        };
+      }
+
+      // ==========================================
+      // 4. TAB 2: TRUYỀN ĐỘNG BÁNH RĂNG (HÌNH 7.3a & 7.6b SGK)
+      // ==========================================
+      function buildGearDrive() {
+        clearMechanism();
+        activePartMeta = {
+          1: { stt: '1', name: 'Bánh dẫn (Z₁ = 12 răng)', joint: 'Khớp quay', color: '#3b82f6', desc: 'Gắn tay quay, có số răng ít hơn (Z₁ = 12) nên quay nhanh gấp đôi bánh bị dẫn (n₁ = 2·n₂).' },
+          2: { stt: '2', name: 'Bánh bị dẫn (Z₂ = 24 răng)', joint: 'Khớp quay', color: '#f97316', desc: 'Ăn khớp với bánh dẫn, có Z₂ = 24 răng nên quay chậm hơn 2 lần và quay NGƯỢC CHIỀU với bánh 1.' },
+          3: { stt: '3', name: 'Bánh răng trung gian (Z_tg = 12 răng)', joint: 'Khớp quay', color: '#10b981', desc: 'Đặt giữa bánh dẫn và bánh bị dẫn (Hình 7.6b), làm bánh bị dẫn quay CÙNG CHIỀU với bánh dẫn mà không đổi tỉ số truyền.' }
+        };
+
+        const m = 2.1;
+        const Z1 = 12, Z2 = 24, Z_tg = 12;
+        const R1 = (Z1 * m) / 2;
+        const R2 = (Z2 * m) / 2;
+        const R_tg = (Z_tg * m) / 2;
+        const gearThick = 7.5;
+
+        const standW = gearHasIdler ? 116 : 92;
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(standW, 64, 4), makeMat(0xe2e8f0));
+        stand.position.set(0, 0, -10);
+        addEdges(stand);
+        mechGroup.add(stand);
+
+        let x1, x2, x_tg;
+        if (!gearHasIdler) {
+          x1 = -18.9;
+          x2 = x1 + R1 + R2;
+        } else {
+          x_tg = -6;
+          x1 = x_tg - (R1 + R_tg);
+          x2 = x_tg + (R_tg + R2);
+        }
+
+        const shaftMat = makeMat(0x64748b);
+        const s1 = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 24, 24), shaftMat);
+        s1.rotation.x = Math.PI / 2;
+        s1.position.set(x1, 0, -1);
+        addEdges(s1);
+        mechGroup.add(s1);
+
+        const s2 = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 22, 24), shaftMat);
+        s2.rotation.x = Math.PI / 2;
+        s2.position.set(x2, 0, -1);
+        addEdges(s2);
+        mechGroup.add(s2);
+
+        const g1 = new THREE.Group();
+        g1.position.set(x1, 0, 2);
+        const gear1Mesh = new THREE.Mesh(createGearGeometry(R1, Z1, gearThick, 3.3), makeMat(0x3b82f6));
+        addEdges(gear1Mesh, 20);
+        registerPart(gear1Mesh, 1);
+        g1.add(gear1Mesh);
+
+        const crankArm = new THREE.Mesh(createLinkBar(15, 4.5, 2.2, 0), makeMat(0xfacc15));
+        crankArm.position.set(0, 0, gearThick / 2 + 2.5);
+        addEdges(crankArm);
+        registerPart(crankArm, 1);
+        g1.add(crankArm);
+
+        const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 8, 16), makeMat(0xd97706));
+        crankHandle.rotation.x = Math.PI / 2;
+        crankHandle.position.set(15, 0, gearThick / 2 + 6.5);
+        addEdges(crankHandle);
+        registerPart(crankHandle, 1);
+        g1.add(crankHandle);
+
+        mechGroup.add(g1);
+        registerExplode(g1, new THREE.Vector3(0, 0, 14));
+
+        let gIdler = null;
+        if (gearHasIdler) {
+          const sId = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 22, 24), shaftMat);
+          sId.rotation.x = Math.PI / 2;
+          sId.position.set(x_tg, 0, -1);
+          addEdges(sId);
+          mechGroup.add(sId);
+
+          gIdler = new THREE.Group();
+          gIdler.position.set(x_tg, 0, 2);
+          const idlerMesh = new THREE.Mesh(createGearGeometry(R_tg, Z_tg, gearThick, 3.1), makeMat(0x10b981));
+          addEdges(idlerMesh, 20);
+          registerPart(idlerMesh, 3);
+          gIdler.add(idlerMesh);
+          mechGroup.add(gIdler);
+          registerExplode(gIdler, new THREE.Vector3(0, 0, 22));
+        }
+
+        const g2 = new THREE.Group();
+        g2.position.set(x2, 0, 2);
+        const gear2Mesh = new THREE.Mesh(createGearGeometry(R2, Z2, gearThick, 3.7), makeMat(0xf97316));
+        gear2Mesh.rotation.z = Math.PI / Z2;
+        addEdges(gear2Mesh, 20);
+        registerPart(gear2Mesh, 2);
+        g2.add(gear2Mesh);
+        mechGroup.add(g2);
+        registerExplode(g2, new THREE.Vector3(0, 0, 30));
+
+        const arr1 = createCurvedRotationArrow(R1 + 5, rotDir > 0, 9);
+        arr1.position.set(x1, 0, 9);
+        mechGroup.add(arr1);
+
+        const dir2 = gearHasIdler ? rotDir : -rotDir;
+        const arr2 = createCurvedRotationArrow(R2 + 5, dir2 > 0, 9);
+        arr2.position.set(x2, 0, 9);
+        mechGroup.add(arr2);
+
+        const l1 = makeTagSprite('1. Bánh dẫn (Z₁=12)', '#eff6ff', '#1d4ed8', '#1e3a8a');
+        l1.position.set(x1, -R1 - 12, 8);
+        mechGroup.add(l1);
+
+        const l2 = makeTagSprite('2. Bánh bị dẫn (Z₂=24)', '#fff7ed', '#c2410c', '#7c2d12');
+        l2.position.set(x2, -R2 - 8, 8);
+        mechGroup.add(l2);
+
+        if (gearHasIdler) {
+          const l3 = makeTagSprite('3. Bánh trung gian', '#ecfdf5', '#047857', '#065f46');
+          l3.position.set(x_tg, R_tg + 11, 8);
+          mechGroup.add(l3);
+        }
+
+        updateCurrentMechanism = (dt) => {
+          if (isPlaying) {
+            const w1 = 1.6 * speedMult * rotDir;
+            g1.rotation.z += w1 * dt;
+            if (gearHasIdler && gIdler) {
+              gIdler.rotation.z -= w1 * (Z1 / Z_tg) * dt;
+              g2.rotation.z += w1 * (Z1 / Z2) * dt;
+            } else {
+              g2.rotation.z -= w1 * (Z1 / Z2) * dt;
+            }
+          }
+        };
+      }
+
+      // ==========================================
+      // 5. TAB 3: CƠ CẤU TAY QUAY CON TRƯỢT (HÌNH 7.4a & 7.4b SGK)
+      // ==========================================
+      function buildSliderCrank() {
+        clearMechanism();
+        const isEngine = (sliderVariant === 'engine');
+
+        activePartMeta = isEngine ? {
+          1: { stt: '1', name: 'Trục khuỷu (Đóng vai trò Tay quay)', joint: 'Khớp quay', color: '#facc15', desc: 'Quay tròn quanh trục cố định, biến chuyển động tịnh tiến của pít tông thành chuyển động quay (hoặc ngược lại).' },
+          2: { stt: '2', name: 'Thanh truyền', joint: 'Khớp quay (2 đầu)', color: '#22c55e', desc: 'Nối giữa chốt trục khuỷu (1) và chốt pít tông (3) bằng hai khớp quay.' },
+          3: { stt: '3', name: 'Pít tông (Đóng vai trò Con trượt)', joint: 'Khớp tịnh tiến', color: '#ef4444', desc: 'Chuyển động tịnh tiến lên xuống bên trong lòng xi lanh (4).' },
+          4: { stt: '4', name: 'Xi lanh (Đóng vai trò Giá đỡ)', joint: 'Cố định (Khớp tịnh tiến với 3)', color: '#64748b', desc: 'Định hướng cho pít tông (3) chuyển động tịnh tiến thẳng hàng.' }
+        } : {
+          1: { stt: '1', name: 'Tay quay (AB = r)', joint: 'Khớp quay', color: '#facc15', desc: 'Quay tròn đều quanh trục cố định A với bán kính r.' },
+          2: { stt: '2', name: 'Thanh truyền (BC)', joint: 'Khớp quay tại B và C', color: '#22c55e', desc: 'Truyền chuyển động từ đầu B của tay quay sang đầu C của con trượt.' },
+          3: { stt: '3', name: 'Con trượt (C)', joint: 'Khớp tịnh tiến (với Giá đỡ 4)', color: '#ef4444', desc: 'Chuyển động tịnh tiến qua lại trên giá đỡ (4) với hành trình S = 2r.' },
+          4: { stt: '4', name: 'Giá đỡ', joint: 'Cố định', color: '#64748b', desc: 'Nối với con trượt (3) bằng khớp tịnh tiến và đỡ trục tay quay A bằng khớp quay.' }
+        };
+
+        if (!isEngine) {
+          const r = 13;
+          const L_rod = 36;
+          const ax = -26, ay = 0;
+
+          const base = new THREE.Mesh(new THREE.BoxGeometry(108, 48, 3.5), makeMat(0xe2e8f0));
+          base.position.set(6, 0, -9);
+          addEdges(base);
+          mechGroup.add(base);
+
+          const g4 = new THREE.Group();
+          const mat4 = makeMat(0x64748b);
+          const pedA = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.5, 11, 24), mat4);
+          pedA.rotation.x = Math.PI / 2;
+          pedA.position.set(ax, ay, -2.5);
+          addEdges(pedA);
+          registerPart(pedA, 4);
+          g4.add(pedA);
+
+          const guideTrack = new THREE.Mesh(new THREE.BoxGeometry(44, 12, 6), mat4);
+          guideTrack.position.set(22, ay, -4);
+          addEdges(guideTrack);
+          registerPart(guideTrack, 4);
+          g4.add(guideTrack);
+
+          const railTop = new THREE.Mesh(new THREE.BoxGeometry(44, 2.2, 8), mat4);
+          railTop.position.set(22, ay + 6.5, -1);
+          addEdges(railTop);
+          registerPart(railTop, 4);
+          g4.add(railTop);
+
+          const railBot = new THREE.Mesh(new THREE.BoxGeometry(44, 2.2, 8), mat4);
+          railBot.position.set(22, ay - 6.5, -1);
+          addEdges(railBot);
+          registerPart(railBot, 4);
+          g4.add(railBot);
+
+          mechGroup.add(g4);
+
+          const g1 = new THREE.Group();
+          g1.position.set(ax, ay, 3.5);
+          const crankMesh = new THREE.Mesh(createLinkBar(r, 5.2, 3.0, 1.8), makeMat(0xfacc15));
+          addEdges(crankMesh);
+          registerPart(crankMesh, 1);
+          g1.add(crankMesh);
+          mechGroup.add(g1);
+          registerExplode(g1, new THREE.Vector3(0, 0, 10));
+
+          const g2 = new THREE.Group();
+          g2.position.set(ax + r, ay, 7.2);
+          const rodMesh = new THREE.Mesh(createLinkBar(L_rod, 4.4, 2.6, 1.6), makeMat(0x22c55e));
+          addEdges(rodMesh);
+          registerPart(rodMesh, 2);
+          g2.add(rodMesh);
+          mechGroup.add(g2);
+          registerExplode(g2, new THREE.Vector3(0, 0, 20));
+
+          const g3 = new THREE.Group();
+          g3.position.set(ax + r + L_rod, ay, 1.5);
+          const sliderMesh = new THREE.Mesh(new THREE.BoxGeometry(13, 10.2, 7.5), makeMat(0xef4444));
+          addEdges(sliderMesh);
+          registerPart(sliderMesh, 3);
+          g3.add(sliderMesh);
+
+          const pinC = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9, 16), makeMat(0xfacc15));
+          pinC.rotation.x = Math.PI / 2;
+          pinC.position.z = 3.5;
+          registerPart(pinC, 3);
+          g3.add(pinC);
+
+          mechGroup.add(g3);
+          registerExplode(g3, new THREE.Vector3(0, 0, 14));
+
+          const l1 = makeTagSprite('1. Tay quay (AB)', '#fefce8', '#b45309', '#78350f');
+          l1.position.set(ax - 6, 19, 8);
+          mechGroup.add(l1);
+
+          const l2 = makeTagSprite('2. Thanh truyền (BC)', '#f0fdf4', '#15803d', '#14532d');
+          l2.position.set(0, 16, 10);
+          mechGroup.add(l2);
+
+          const l3 = makeTagSprite('3. Con trượt (C)', '#fef2f2', '#b91c1c', '#7f1d1d');
+          l3.position.set(28, 15, 8);
+          mechGroup.add(l3);
+
+          const l4 = makeTagSprite('4. Giá đỡ', '#f8fafc', '#334155', '#0f172a');
+          l4.position.set(22, -16, 6);
+          mechGroup.add(l4);
+
+          updateCurrentMechanism = (dt) => {
+            if (isPlaying) crankAngle += 1.9 * speedMult * rotDir * dt;
+            const bx = ax + r * Math.cos(crankAngle);
+            const by = ay + r * Math.sin(crankAngle);
+            const dx = Math.sqrt(Math.max(1, L_rod * L_rod - (by - ay) * (by - ay)));
+            const cx = bx + dx;
+
+            g1.rotation.z = crankAngle;
+            g2.position.x = bx;
+            g2.position.y = by;
+            g2.rotation.z = Math.atan2(ay - by, cx - bx);
+            g3.position.x = cx;
+          };
+        } else {
+          const r = 10;
+          const L_rod = 28;
+          const crankY = -18;
+
+          const g4 = new THREE.Group();
+          const cylShape = new THREE.Shape();
+          cylShape.absarc(0, 0, 13, Math.PI * 0.2, Math.PI * 1.8, false);
+          const cylHole = new THREE.Path();
+          cylHole.absarc(0, 0, 10.2, Math.PI * 1.8, Math.PI * 0.2, true);
+          cylShape.holes.push(cylHole);
+          const cylGeo = new THREE.ExtrudeGeometry(cylShape, { depth: 30, bevelEnabled: false, curveSegments: 36 });
+          cylGeo.rotateX(-Math.PI / 2);
+          const cylMesh = new THREE.Mesh(cylGeo, makeMat(0x64748b, 0.85));
+          cylMesh.position.set(0, 4, 0);
+          addEdges(cylMesh, 25);
+          registerPart(cylMesh, 4);
+          g4.add(cylMesh);
+          mechGroup.add(g4);
+          registerExplode(g4, new THREE.Vector3(24, 0, 0));
+
+          const g1 = new THREE.Group();
+          g1.position.set(0, crankY, 0);
+          const mat1 = makeMat(0xfacc15);
+          const mainJournal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 18, 24), mat1);
+          mainJournal.rotation.x = Math.PI / 2;
+          addEdges(mainJournal);
+          registerPart(mainJournal, 1);
+          g1.add(mainJournal);
+
+          const web1 = new THREE.Mesh(createLinkBar(r, 6, 2.5, 0), mat1);
+          web1.position.z = 3.5;
+          addEdges(web1);
+          registerPart(web1, 1);
+          g1.add(web1);
+
+          const web2 = new THREE.Mesh(createLinkBar(r, 6, 2.5, 0), mat1);
+          web2.position.z = -3.5;
+          addEdges(web2);
+          registerPart(web2, 1);
+          g1.add(web2);
+
+          const crankPin = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 8, 20), mat1);
+          crankPin.rotation.x = Math.PI / 2;
+          crankPin.position.set(r, 0, 0);
+          addEdges(crankPin);
+          registerPart(crankPin, 1);
+          g1.add(crankPin);
+
+          mechGroup.add(g1);
+          registerExplode(g1, new THREE.Vector3(-22, 0, 0));
+
+          const g2 = new THREE.Group();
+          const rodMesh = new THREE.Mesh(createLinkBar(L_rod, 4.2, 2.6, 1.5), makeMat(0x22c55e));
+          addEdges(rodMesh);
+          registerPart(rodMesh, 2);
+          g2.add(rodMesh);
+          mechGroup.add(g2);
+
+          const g3 = new THREE.Group();
+          const pistonMesh = new THREE.Mesh(new THREE.CylinderGeometry(9.8, 9.8, 12, 36), makeMat(0xef4444));
+          addEdges(pistonMesh, 28);
+          registerPart(pistonMesh, 3);
+          g3.add(pistonMesh);
+          mechGroup.add(g3);
+
+          const l1 = makeTagSprite('1. Trục khuỷu', '#fefce8', '#b45309', '#78350f');
+          l1.position.set(-24, crankY, 6);
+          mechGroup.add(l1);
+          const l2 = makeTagSprite('2. Thanh truyền', '#f0fdf4', '#15803d', '#14532d');
+          l2.position.set(24, -2, 6);
+          mechGroup.add(l2);
+          const l3 = makeTagSprite('3. Pít tông', '#fef2f2', '#b91c1c', '#7f1d1d');
+          l3.position.set(-24, 16, 6);
+          mechGroup.add(l3);
+          const l4 = makeTagSprite('4. Xi lanh', '#f8fafc', '#334155', '#0f172a');
+          l4.position.set(24, 24, 6);
+          mechGroup.add(l4);
+
+          updateCurrentMechanism = (dt) => {
+            if (isPlaying) crankAngle += 1.9 * speedMult * rotDir * dt;
+            const bx = r * Math.cos(crankAngle);
+            const by = crankY + r * Math.sin(crankAngle);
+            const dy = Math.sqrt(Math.max(1, L_rod * L_rod - bx * bx));
+            const py = by + dy;
+
+            g1.rotation.z = crankAngle;
+            g2.position.set(bx, by, 0);
+            g2.rotation.z = Math.atan2(py - by, -bx);
+            g3.position.set(0, py, 0);
+          };
+        }
+      }
+
+      // ==========================================
+      // 6. TAB 4: CƠ CẤU TAY QUAY THANH LẮC (HÌNH 7.5a & 7.5b SGK)
+      // ==========================================
+      function buildRockerMechanism() {
+        clearMechanism();
+        const isSewing = (rockerVariant === 'sewing');
+
+        activePartMeta = isSewing ? {
+          1: { stt: '1', name: 'Bàn đạp (Đóng vai trò Thanh lắc CD)', joint: 'Khớp quay', color: '#f97316', desc: 'Lắc qua lắc lại quanh trục bản lề phía dưới khi người thợ đạp chân.' },
+          2: { stt: '2', name: 'Thanh truyền (BC)', joint: 'Khớp quay (2 đầu)', color: '#22c55e', desc: 'Truyền chuyển động lắc từ bàn đạp (1) lên chốt lệch tâm của vô lăng dẫn (3).' },
+          3: { stt: '3', name: 'Vô lăng dẫn (Đóng vai trò Tay quay AB)', joint: 'Khớp quay', color: '#facc15', desc: 'Biến chuyển động lắc của bàn đạp thành chuyển động quay tròn liên tục để kéo dây đai.' }
+        } : {
+          1: { stt: 'AB', name: 'Tay quay AB', joint: 'Khớp quay tại A và B', color: '#facc15', desc: 'Quay tròn đều quanh trục cố định A.' },
+          2: { stt: 'BC', name: 'Thanh truyền BC', joint: 'Khớp quay tại B và C', color: '#22c55e', desc: 'Liên kết đầu B của tay quay với đầu C của thanh lắc.' },
+          3: { stt: 'CD', name: 'Thanh lắc CD', joint: 'Khớp quay tại C và D', color: '#f97316', desc: 'Lắc qua lắc lại quanh trục cố định D một góc xác định.' },
+          4: { stt: 'AD', name: 'Giá đỡ AD', joint: 'Cố định (Khớp quay tại A, D)', color: '#64748b', desc: 'Giữ khoảng cách cố định giữa hai tâm quay A và D. Tất cả 4 khớp đều là khớp quay.' }
+        };
+
+        const ax = -10, ay = 14;
+        const dx = -10, dy = -18;
+        const rAB = 10;
+        const rBC = 30;
+        const rCD = 24;
+
+        function solveFourBar(theta) {
+          const bx = ax + rAB * Math.cos(theta);
+          const by = ay + rAB * Math.sin(theta);
+          const vx = bx - dx;
+          const vy = by - dy;
+          const dist = Math.hypot(vx, vy);
+          const a = (rCD * rCD - rBC * rBC + dist * dist) / (2 * dist);
+          const h = Math.sqrt(Math.max(0.01, rCD * rCD - a * a));
+          const px = dx + (a * vx) / dist;
+          const py = dy + (a * vy) / dist;
+          const cx = px + (h * vy) / dist;
+          const cy = py - (h * vx) / dist;
+          return { bx, by, cx, cy };
+        }
+
+        if (!isSewing) {
+          const base = new THREE.Mesh(new THREE.BoxGeometry(78, 66, 3.5), makeMat(0xe2e8f0));
+          base.position.set(-10, -2, -9);
+          addEdges(base);
+          mechGroup.add(base);
+
+          const mat4 = makeMat(0x64748b);
+          const pedA = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 5, 11, 24), mat4);
+          pedA.rotation.x = Math.PI / 2;
+          pedA.position.set(ax, ay, -2.5);
+          addEdges(pedA);
+          registerPart(pedA, 4);
+          mechGroup.add(pedA);
+
+          const pedD = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 5, 11, 24), mat4);
+          pedD.rotation.x = Math.PI / 2;
+          pedD.position.set(dx, dy, -2.5);
+          addEdges(pedD);
+          registerPart(pedD, 4);
+          mechGroup.add(pedD);
+
+          const gAB = new THREE.Group();
+          gAB.position.set(ax, ay, 3.5);
+          const meshAB = new THREE.Mesh(createLinkBar(rAB, 4.8, 2.8, 1.6), makeMat(0xfacc15));
+          addEdges(meshAB);
+          registerPart(meshAB, 1);
+          gAB.add(meshAB);
+          mechGroup.add(gAB);
+          registerExplode(gAB, new THREE.Vector3(0, 0, 10));
+
+          const gCD = new THREE.Group();
+          gCD.position.set(dx, dy, 3.5);
+          const meshCD = new THREE.Mesh(createLinkBar(rCD, 5.2, 2.8, 1.6), makeMat(0xf97316));
+          addEdges(meshCD);
+          registerPart(meshCD, 3);
+          gCD.add(meshCD);
+          mechGroup.add(gCD);
+          registerExplode(gCD, new THREE.Vector3(0, 0, 10));
+
+          const gBC = new THREE.Group();
+          gBC.position.set(ax, ay, 7.0);
+          const meshBC = new THREE.Mesh(createLinkBar(rBC, 4.4, 2.6, 1.5), makeMat(0x22c55e));
+          addEdges(meshBC);
+          registerPart(meshBC, 2);
+          gBC.add(meshBC);
+          mechGroup.add(gBC);
+          registerExplode(gBC, new THREE.Vector3(0, 0, 20));
+
+          const l1 = makeTagSprite('AB. Tay quay', '#fefce8', '#b45309', '#78350f');
+          l1.position.set(ax + 18, ay + 10, 8);
+          mechGroup.add(l1);
+          const l2 = makeTagSprite('BC. Thanh truyền', '#f0fdf4', '#15803d', '#14532d');
+          l2.position.set(-34, 2, 8);
+          mechGroup.add(l2);
+          const l3 = makeTagSprite('CD. Thanh lắc', '#fff7ed', '#c2410c', '#7c2d12');
+          l3.position.set(-34, -18, 8);
+          mechGroup.add(l3);
+          const l4 = makeTagSprite('AD. Giá đỡ', '#f8fafc', '#334155', '#0f172a');
+          l4.position.set(14, -18, 6);
+          mechGroup.add(l4);
+
+          updateCurrentMechanism = (dt) => {
+            if (isPlaying) crankAngle += 1.8 * speedMult * rotDir * dt;
+            const { bx, by, cx, cy } = solveFourBar(crankAngle);
+            gAB.rotation.z = crankAngle;
+            gCD.rotation.z = Math.atan2(cy - dy, cx - dx);
+            gBC.position.x = bx;
+            gBC.position.y = by;
+            gBC.rotation.z = Math.atan2(cy - by, cx - bx);
+          };
+        } else {
+          const fx = 14, fy = 16;
+          const pxPivot = -12, pyPivot = -20;
+          const rCrank = 6.5;
+          const rRod = 34;
+          const rPedalArm = 16;
+
+          const frameMat = makeMat(0x475569);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(3, 44, 3), frameMat);
+          post.position.set(fx, -2, -5);
+          addEdges(post);
+          mechGroup.add(post);
+
+          const footBase = new THREE.Mesh(new THREE.BoxGeometry(46, 3, 24), frameMat);
+          footBase.position.set(0, -24, 0);
+          addEdges(footBase);
+          mechGroup.add(footBase);
+
+          const gWheel = new THREE.Group();
+          gWheel.position.set(fx, fy, 0);
+          const mat3 = makeMat(0xfacc15);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(13, 1.4, 16, 48), mat3);
+          addEdges(rim, 35);
+          registerPart(rim, 3);
+          gWheel.add(rim);
+
+          for (let i = 0; i < 6; i++) {
+            const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 25, 10), mat3);
+            spoke.rotation.z = (i * Math.PI) / 3;
+            registerPart(spoke, 3);
+            gWheel.add(spoke);
+          }
+          mechGroup.add(gWheel);
+          registerExplode(gWheel, new THREE.Vector3(0, 0, 12));
+
+          const gPedal = new THREE.Group();
+          gPedal.position.set(pxPivot, pyPivot, 0);
+          const pedalPlate = new THREE.Mesh(new THREE.BoxGeometry(24, 2.2, 14), makeMat(0xf97316));
+          pedalPlate.position.set(4, 0, 0);
+          addEdges(pedalPlate);
+          registerPart(pedalPlate, 1);
+          gPedal.add(pedalPlate);
+          mechGroup.add(gPedal);
+
+          const gRod = new THREE.Group();
+          gRod.position.set(fx, fy, 2.5);
+          const rodMesh = new THREE.Mesh(createLinkBar(rRod, 2.6, 1.8, 1.0), makeMat(0x22c55e));
+          addEdges(rodMesh);
+          registerPart(rodMesh, 2);
+          gRod.add(rodMesh);
+          mechGroup.add(gRod);
+          registerExplode(gRod, new THREE.Vector3(0, 0, 20));
+
+          const l1 = makeTagSprite('1. Bàn đạp (Lắc)', '#fff7ed', '#c2410c', '#7c2d12');
+          l1.position.set(-22, -12, 8);
+          mechGroup.add(l1);
+          const l2 = makeTagSprite('2. Thanh truyền', '#f0fdf4', '#15803d', '#14532d');
+          l2.position.set(-8, 2, 8);
+          mechGroup.add(l2);
+          const l3 = makeTagSprite('3. Vô lăng dẫn (Quay)', '#fefce8', '#b45309', '#78350f');
+          l3.position.set(16, 33, 8);
+          mechGroup.add(l3);
+
+          updateCurrentMechanism = (dt) => {
+            if (isPlaying) crankAngle += 1.8 * speedMult * rotDir * dt;
+            const bx = fx + rCrank * Math.cos(crankAngle);
+            const by = fy + rCrank * Math.sin(crankAngle);
+
+            const vx = bx - pxPivot;
+            const vy = by - pyPivot;
+            const dist = Math.hypot(vx, vy);
+            const a = (rPedalArm * rPedalArm - rRod * rRod + dist * dist) / (2 * dist);
+            const h = Math.sqrt(Math.max(0.01, rPedalArm * rPedalArm - a * a));
+            const px = pxPivot + (a * vx) / dist + (h * vy) / dist;
+            const py = pyPivot + (a * vy) / dist - (h * vx) / dist;
+
+            gWheel.rotation.z = crankAngle;
+            gPedal.rotation.z = Math.atan2(py - pyPivot, px - pxPivot);
+            gRod.position.x = bx;
+            gRod.position.y = by;
+            gRod.rotation.z = Math.atan2(py - by, px - bx);
+          };
+        }
+      }
+
+      // ==========================================
+      // 7. TAB SWITCHER & SUB-CONTROLS RENDERER
+      // ==========================================
+      const tabSubcontrols = document.getElementById('tab-subcontrols');
+      const kinematicsStatus = document.getElementById('kinematics-status');
+      const formulaBadge = document.getElementById('formula-badge');
+      const sgkNote = document.getElementById('sgk-note');
+
+      function updateStatusAndFormula() {
+        if (currentTab === 'belt') {
+          kinematicsStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span>Truyền động đai ${beltCrossed ? 'chéo: Hai bánh quay NGƯỢC CHIỀU' : 'thẳng: Hai bánh quay CÙNG CHIỀU'}</span>`;
+          formulaBadge.textContent = 'Công thức (7.1): i = n₁ / n₂ = D₂ / D₁ = 50 / 100 = 0,5';
+          sgkNote.innerHTML = `<strong class="text-amber-900">Ghi nhớ (SGK Tr.38):</strong> Truyền động đai truyền chuyển động quay nhờ lực ma sát. Đai thẳng quay <strong>cùng chiều</strong>, đai chéo quay <strong>ngược chiều</strong>.`;
+        } else if (currentTab === 'gear') {
+          kinematicsStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span>Truyền động bánh răng: ${gearHasIdler ? 'Có bánh trung gian -> Quay CÙNG CHIỀU' : '2 bánh ăn khớp -> Quay NGƯỢC CHIỀU'}</span>`;
+          formulaBadge.textContent = 'Công thức (7.2): i = n₁ / n₂ = Z₂ / Z₁ = 24 / 12 = 2';
+          sgkNote.innerHTML = `<strong class="text-amber-900">Ghi nhớ (SGK Tr.39):</strong> Bánh răng có số răng ít hơn sẽ quay nhanh hơn. Trong cặp 2 bánh răng ăn khớp ngoài, chiều quay <strong>ngược chiều nhau</strong>.`;
+        } else if (currentTab === 'slider') {
+          kinematicsStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span>Tay quay con trượt: Biến chuyển động QUAY TRÒN thành TỊNH TIẾN qua lại</span>`;
+          formulaBadge.textContent = 'Hành trình con trượt: S = 2r • Khớp tịnh tiến (3–4), Khớp quay (1–2, 2–3, 1–4)';
+          sgkNote.innerHTML = `<strong class="text-amber-900">Ghi nhớ (SGK Tr.40):</strong> Con trượt (3) và giá đỡ (4) nối ghép bằng <strong>khớp tịnh tiến</strong>, các chi tiết còn lại nối ghép bằng <strong>khớp quay</strong>.`;
+        } else if (currentTab === 'rocker') {
+          kinematicsStatus.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span><span>Tay quay thanh lắc: Biến chuyển động QUAY TRÒN thành chuyển động LẮC</span>`;
+          formulaBadge.textContent = 'Cơ cấu 4 khâu bản lề: Tất cả các chi tiết đều nối ghép bằng KHỚP QUAY';
+          sgkNote.innerHTML = `<strong class="text-amber-900">Ghi nhớ (SGK Tr.41):</strong> Trong cơ cấu tay quay thanh lắc, tất cả các chi tiết đều nối ghép bằng <strong>khớp quay</strong> (ứng dụng: máy khâu đạp chân).`;
+        }
+      }
+
+      function renderTabSubcontrols() {
+        if (currentTab === 'belt') {
+          tabSubcontrols.innerHTML = `
+            <div class="text-xs font-bold text-sky-900 mb-1.5">Kiểu mắc dây đai (Hình 7.2 SGK):</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="sub-belt-straight" class="${!beltCrossed ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                Dây đai thẳng (H.7.2a)
+              </button>
+              <button id="sub-belt-cross" class="${beltCrossed ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                Dây đai chéo (H.7.2b)
+              </button>
+            </div>
+          `;
+          document.getElementById('sub-belt-straight').addEventListener('click', () => {
+            beltCrossed = false;
+            buildBeltDrive();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+          document.getElementById('sub-belt-cross').addEventListener('click', () => {
+            beltCrossed = true;
+            buildBeltDrive();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+        } else if (currentTab === 'gear') {
+          tabSubcontrols.innerHTML = `
+            <div class="text-xs font-bold text-sky-900 mb-1.5">Cấu hình bộ truyền (H.7.3a & H.7.6b):</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="sub-gear-2" class="${!gearHasIdler ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                2 Bánh răng (H.7.3a)
+              </button>
+              <button id="sub-gear-3" class="${gearHasIdler ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                Có bánh trung gian
+              </button>
+            </div>
+          `;
+          document.getElementById('sub-gear-2').addEventListener('click', () => {
+            gearHasIdler = false;
+            buildGearDrive();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+          document.getElementById('sub-gear-3').addEventListener('click', () => {
+            gearHasIdler = true;
+            buildGearDrive();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+        } else if (currentTab === 'slider') {
+          tabSubcontrols.innerHTML = `
+            <div class="text-xs font-bold text-sky-900 mb-1.5">Chuyển đổi mô hình (Hình 7.4a & 7.4b):</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="sub-sl-schem" class="${sliderVariant === 'schem' ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                Sơ đồ cơ cấu (H.7.4a)
+              </button>
+              <button id="sub-sl-eng" class="${sliderVariant === 'engine' ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                Xi lanh-Pít tông (7.4b)
+              </button>
+            </div>
+          `;
+          document.getElementById('sub-sl-schem').addEventListener('click', () => {
+            sliderVariant = 'schem';
+            buildSliderCrank();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+          document.getElementById('sub-sl-eng').addEventListener('click', () => {
+            sliderVariant = 'engine';
+            buildSliderCrank();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+        } else if (currentTab === 'rocker') {
+          tabSubcontrols.innerHTML = `
+            <div class="text-xs font-bold text-sky-900 mb-1.5">Đối chiếu ứng dụng thực tế (Hình 7.5):</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="sub-rk-schem" class="${rockerVariant === 'schem' ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                Sơ đồ 4 khâu (H.7.5a)
+              </button>
+              <button id="sub-rk-sew" class="${rockerVariant === 'sewing' ? 'btn-active' : 'bg-white text-slate-700 border-slate-200'} py-1.5 px-2 rounded-lg border font-bold text-xs cursor-pointer transition">
+                Máy khâu đạp chân
+              </button>
+            </div>
+          `;
+          document.getElementById('sub-rk-schem').addEventListener('click', () => {
+            rockerVariant = 'schem';
+            buildRockerMechanism();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+          document.getElementById('sub-rk-sew').addEventListener('click', () => {
+            rockerVariant = 'sewing';
+            buildRockerMechanism();
+            renderTabSubcontrols();
+            updateStatusAndFormula();
+          });
+        }
+      }
+
+      function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('tab-active', b.dataset.tab === tabName);
+        });
+
+        if (tabName === 'belt') buildBeltDrive();
+        if (tabName === 'gear') buildGearDrive();
+        if (tabName === 'slider') buildSliderCrank();
+        if (tabName === 'rocker') buildRockerMechanism();
+
+        renderTabSubcontrols();
+        updateStatusAndFormula();
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      switchTab('belt');
+
+      // ==========================================
+      // 8. RAYCASTING (CLICK PART TO SHOW JOINT & INFO)
+      // ==========================================
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+
+      const partInfoCard = document.getElementById('part-info-card');
+      document.getElementById('btn-close-part').addEventListener('click', () => {
+        partInfoCard.classList.add('hidden');
+        allPartMats.forEach(m => m.emissive.setHex(0x000000));
+      });
+
+      mount.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      mount.addEventListener('pointerup', (e) => {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+
+        const rect = mount.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length > 0) {
+          const pid = hits[0].object.userData.partId;
+          const meta = activePartMeta[pid];
+          if (!meta) return;
+
+          allPartMats.forEach(m => m.emissive.setHex(0x000000));
+          clickableMeshes.forEach(m => {
+            if (m.userData.partId === pid) m.material.emissive.setHex(0x334155);
+          });
+
+          document.getElementById('part-color-dot').style.backgroundColor = meta.color;
+          document.getElementById('pi-stt').textContent = meta.stt;
+          document.getElementById('pi-name').textContent = meta.name;
+          document.getElementById('pi-joint').textContent = meta.joint;
+          document.getElementById('pi-desc').textContent = meta.desc;
+          partInfoCard.classList.remove('hidden');
+        }
+      });
+
+      // ==========================================
+      // 9. PLAY/PAUSE, SPEED, REVERSE, EXPLODE, VIEW
+      // ==========================================
+      const btnPlay = document.getElementById('btn-play');
+      btnPlay.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        btnPlay.textContent = isPlaying ? '⏸️ Tạm dừng' : '▶️ Chạy tiếp';
+        btnPlay.className = isPlaying
+          ? 'btn-emerald-active py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white font-extrabold text-xs md:text-sm transition cursor-pointer'
+          : 'btn-amber-active py-2.5 px-3 rounded-xl border-2 border-amber-500 bg-amber-500 text-white font-extrabold text-xs md:text-sm transition cursor-pointer';
+      });
+
+      const btnReverse = document.getElementById('btn-reverse');
+      btnReverse.addEventListener('click', () => {
+        rotDir *= -1;
+        btnReverse.classList.toggle('btn-active', rotDir < 0);
+        switchTab(currentTab);
+      });
+
+      const speedSlider = document.getElementById('speed-slider');
+      const speedVal = document.getElementById('speed-val');
+      speedSlider.addEventListener('input', () => {
+        speedMult = parseFloat(speedSlider.value);
+        speedVal.textContent = `${speedMult.toFixed(1)}x`;
+      });
+
+      const btnExplode = document.getElementById('btn-explode');
+      const explodeBadge = document.getElementById('explode-badge');
+      btnExplode.addEventListener('click', () => {
+        isExploded = !isExploded;
+        btnExplode.classList.toggle('btn-amber-active', isExploded);
+        explodeBadge.textContent = isExploded ? 'Đang tách' : 'Tắt';
+        explodeBadge.className = isExploded
+          ? 'text-xs px-2 py-0.5 rounded bg-white/25 text-white'
+          : 'text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700';
+      });
+
+      const btnLabels = document.getElementById('btn-labels');
+      btnLabels.addEventListener('click', () => {
+        showLabels = !showLabels;
+        labelSprites.forEach(s => s.visible = showLabels);
+        btnLabels.textContent = showLabels ? '🏷️ Nhãn tên: BẬT' : '🚫 Nhãn tên: TẮT';
+        btnLabels.classList.toggle('opacity-60', !showLabels);
+      });
+
+      let camAnimating = false;
+      const targetCamPos = new THREE.Vector3().copy(defaultCamPos);
+      const targetLookAt = new THREE.Vector3(0, 0, 0);
+
+      const btnCamToggle = document.getElementById('btn-cam-toggle');
+      btnCamToggle.addEventListener('click', () => {
+        isFrontView = !isFrontView;
+        if (isFrontView) {
+          setTitleCollapsed(true);
+          targetCamPos.set(0, 0, 175);
+          btnCamToggle.textContent = '📐 Góc nhìn: Chính diện';
+          btnCamToggle.classList.add('btn-active');
+        } else {
+          targetCamPos.copy(defaultCamPos);
+          btnCamToggle.textContent = '🎥 Góc nhìn: 3D';
+          btnCamToggle.classList.remove('btn-active');
+        }
+        targetLookAt.set(0, 0, 0);
+        camAnimating = true;
+      });
+
+      // Fullscreen
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const fsText = document.getElementById('fs-text');
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      });
+      document.addEventListener('fullscreenchange', () => {
+        fsText.textContent = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = mount.clientWidth / mount.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(mount.clientWidth, mount.clientHeight);
+      });
+
+      // ==========================================
+      // 10. MAIN KINEMATICS & RENDER LOOP
+      // ==========================================
+      let lastTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateCurrentMechanism(dt);
+
+        const targetExp = isExploded ? 1 : 0;
+        explodeProgress += (targetExp - explodeProgress) * 0.1;
+        explodeTargets.forEach(item => {
+          item.obj.position.z = item.basePos.z + item.offset.z * explodeProgress;
+          item.obj.position.x = item.basePos.x + item.offset.x * explodeProgress;
+          item.obj.position.y = item.basePos.y + item.offset.y * explodeProgress;
+        });
+
+        if (camAnimating) {
+          camera.position.lerp(targetCamPos, 0.08);
+          controls.target.lerp(targetLookAt, 0.08);
+          if (camera.position.distanceTo(targetCamPos) < 0.6 && controls.target.distanceTo(targetLookAt) < 0.6) {
+            camAnimating = false;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate(performance.now());
+    });
+  </script>
+</body>
+</html>
